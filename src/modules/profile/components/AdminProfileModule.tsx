@@ -13,7 +13,7 @@ import { useLang } from '@/shared/context/LanguageContext';
 import { useNotifications } from '@/shared/context/NotificationContext';
 import { supabase } from '@/shared/lib/supabase';
 import {
-  isMFAEnabled, setupTOTP, verifyTOTPCode, enableMFAForUser, disableMFAForUser,
+  isMFAEnabled, setupTOTP, enableMFAForUser, disableMFAForUser,
 } from '@/shared/lib/mfa-service';
 import { uploadToCloudinary } from '@/shared/lib/cloudinary';
 import { checkRateLimit, recordUpload } from '@/shared/lib/rate-limiter';
@@ -148,7 +148,7 @@ export default function AdminProfileModule() {
     setMfaError(null);
     setMfaCode('');
     try {
-      const { qrCode, secret } = await setupTOTP(user.id, user.email ?? '');
+      const { qrCode, secret } = await setupTOTP();
       setMfaQr(qrCode);
       setMfaSecret(secret);
       setMfaStep('setup');
@@ -196,13 +196,13 @@ export default function AdminProfileModule() {
     setMfaBusy(true);
     setMfaError(null);
     try {
-      const valid = await verifyTOTPCode(user.id, mfaCode);
-      if (!valid) {
+      // Le code est vérifié côté serveur ; c'est lui qui active le MFA.
+      const ok = await enableMFAForUser(mfaCode);
+      if (!ok) {
         setMfaError(mv.incorrect_code);
         setMfaCode('');
         return;
       }
-      await enableMFAForUser(user.id);
       setMfaEnabled(true);
       setMfaStep('idle');
       addNotification({ title: t.admin_page.users_toast_profile_updated, message: ap.mfa_setup_toast, type: 'info' });
@@ -222,13 +222,13 @@ export default function AdminProfileModule() {
     setMfaBusy(true);
     setMfaError(null);
     try {
-      const valid = await verifyTOTPCode(user.id, mfaCode);
-      if (!valid) {
+      // Même exigence pour couper le second facteur : un code valide.
+      const ok = await disableMFAForUser(mfaCode);
+      if (!ok) {
         setMfaError(mv.incorrect_code);
         setMfaCode('');
         return;
       }
-      await disableMFAForUser(user.id);
       setMfaEnabled(false);
       setMfaStep('idle');
       addNotification({ title: t.admin_page.users_toast_profile_updated, message: ap.mfa_disabled_toast, type: 'info' });

@@ -67,7 +67,9 @@ export async function middleware(request: NextRequest) {
   const appMode = process.env.APP_MODE ?? (process.env.NODE_ENV === 'production' ? 'public' : 'all');
   const isAdminArea = pathname === '/admin' || pathname.startsWith('/admin/') || pathname === '/api/admin' || pathname.startsWith('/api/admin/');
   const isAdminLogin = pathname === '/admin-login';
-  const isAdminAuthApi = pathname === '/api/auth/verify-mfa' || pathname === '/api/auth/admin-password-reset';
+  const isAdminAuthApi = pathname === '/api/auth/verify-mfa'
+    || pathname === '/api/auth/admin-password-reset'
+    || pathname.startsWith('/api/auth/mfa/');
   const isAdminSupportPage = pathname === '/reset-password' || pathname === '/auth/callback';
   const isApi = pathname.startsWith('/api/');
 
@@ -117,11 +119,18 @@ export async function middleware(request: NextRequest) {
     }
 
     // Vérifie que le MFA a été complété côté serveur si l'utilisateur a le MFA activé.
-    const { data: mfaSettings } = await supabase
+    const { data: mfaSettings, error: mfaError } = await supabase
       .from('user_mfa_settings')
       .select('enabled')
       .eq('user_id', user.id)
       .maybeSingle();
+
+    // Lecture impossible : on refuse. Une panne de la base ne doit pas
+    // ouvrir le backoffice sans second facteur (défaut fermé).
+    if (mfaError) {
+      console.error('[middleware] Statut MFA illisible :', mfaError.message);
+      return NextResponse.redirect(new URL('/admin-login', request.url));
+    }
 
     if (mfaSettings?.enabled) {
       const mfaCookie = request.cookies.get(MFA_COOKIE_NAME)?.value;

@@ -1,5 +1,4 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import * as OTPAuth from 'otpauth';
 
 // ── Mock Supabase ─────────────────────────────────────────────
 const mockSingle   = vi.fn();
@@ -75,15 +74,35 @@ describe('mfa-service (TOTP)', () => {
   });
 
   describe('setupTOTP', () => {
-    it('retourne un secret, une URI et un QR code', async () => {
-      mockUpsert.mockResolvedValueOnce({ error: null });
+    // Le secret est généré côté serveur : le client appelle la route et
+    // relaie la réponse telle quelle.
+    const originalFetch = global.fetch;
+    afterEach(() => { global.fetch = originalFetch; });
 
-      const result = await setupTOTP('user-123', 'test@gcfi-rca.com');
+    it('renvoie le secret, l’URI et le QR code fournis par le serveur', async () => {
+      const payload = {
+        secret: 'JBSWY3DPEHPK3PXP',
+        uri: 'otpauth://totp/GCFI%20Telecom:test@gcfi-rca.com',
+        qrCode: 'data:image/png;base64,AAAA',
+      };
+      global.fetch = vi.fn().mockResolvedValueOnce({
+        ok: true,
+        json: async () => payload,
+      }) as unknown as typeof fetch;
 
-      expect(result.secret).toBeTruthy();
-      expect(result.uri).toContain('otpauth://totp/');
-      expect(result.uri).toContain('GCFI%20Telecom');
-      expect(result.qrCode).toMatch(/^data:image\/png;base64,/);
+      const result = await setupTOTP();
+
+      expect(result).toEqual(payload);
+      expect(global.fetch).toHaveBeenCalledWith('/api/auth/mfa/setup', { method: 'POST' });
+    });
+
+    it('lève une erreur quand le serveur refuse', async () => {
+      global.fetch = vi.fn().mockResolvedValueOnce({
+        ok: false,
+        json: async () => ({ error: 'Le MFA est déjà activé' }),
+      }) as unknown as typeof fetch;
+
+      await expect(setupTOTP()).rejects.toThrow('Le MFA est déjà activé');
     });
   });
 });

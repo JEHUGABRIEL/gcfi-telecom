@@ -1,54 +1,41 @@
 'use client';
 // ================================================================
 // GCFI — MFA via TOTP (Google Authenticator / Authy)
-// • Complètement gratuit — aucune API externe
-// • Compatible Google Authenticator, Authy, et toutes apps TOTP
+//
+// Le secret TOTP ne touche jamais le navigateur :
+//   • génération et stockage : /api/auth/mfa/setup
+//   • activation / désactivation : /api/auth/mfa/state (code vérifié serveur)
+//   • vérification à la connexion : /api/auth/verify-mfa
+//
+// Le navigateur ne reçoit que le QR code et le secret au moment de
+// l'enrôlement, pour que l'utilisateur puisse scanner.
 // ================================================================
 
-import * as OTPAuth from 'otpauth';
-import QRCode from 'qrcode';
 import { supabase } from './supabase';
 
-const APP_NAME = 'GCFI Telecom';
-
-// ----------------------------------------------------------------
-// Génère un secret TOTP et retourne l'URI + QR code (base64)
-// ----------------------------------------------------------------
-export async function setupTOTP(userId: string, email: string): Promise<{
+export interface MFASetup {
   secret: string;
   uri: string;
   qrCode: string;
-}> {
-  const totp = new OTPAuth.TOTP({
-    issuer: APP_NAME,
-    label: email,
-    algorithm: 'SHA1',
-    digits: 6,
-    period: 30,
-  });
-
-  const secret = totp.secret.base32;
-  const uri = totp.toString();
-
-  // Générer le QR code en base64
-  const qrCode = await QRCode.toDataURL(uri);
-
-  // Sauvegarder le secret chiffré côté Supabase
-  await supabase.from('user_mfa_settings').upsert([{
-    user_id: userId,
-    secret,
-    enabled: false, // activé seulement après vérification
-  }], { onConflict: 'user_id' });
-
-  return { secret, uri, qrCode };
 }
 
 // ----------------------------------------------------------------
-// Vérifie un code TOTP à 6 chiffres
+// Démarre l'enrôlement : le serveur génère le secret et renvoie le QR code
 // ----------------------------------------------------------------
-// Passe par l'API serveur (clé service, jamais exposée au navigateur) —
-// le secret TOTP ne doit jamais transiter côté client, et cette route
-// applique en plus un verrouillage anti-brute-force.
+export async function setupTOTP(): Promise<MFASetup> {
+  const res = await fetch('/api/auth/mfa/setup', { method: 'POST' });
+  const payload = await res.json().catch(() => ({}));
+
+  if (!res.ok) {
+    throw new Error(payload?.error ?? "Activation impossible pour le moment.");
+  }
+
+  return payload as MFASetup;
+}
+
+// ----------------------------------------------------------------
+// Vérifie un code à 6 chiffres lors de la connexion
+// ----------------------------------------------------------------
 export async function verifyTOTPCode(userId: string, token: string): Promise<boolean> {
   try {
     const res = await fetch('/api/auth/verify-mfa', {
@@ -63,32 +50,35 @@ export async function verifyTOTPCode(userId: string, token: string): Promise<boo
 }
 
 // ----------------------------------------------------------------
-// Active le MFA après vérification du premier code
+// Active ou désactive le MFA, après vérification du code côté serveur
 // ----------------------------------------------------------------
-export async function enableMFAForUser(userId: string): Promise<void> {
-  await supabase
-    .from('user_mfa_settings')
-    .update({ enabled: true })
-    .eq('user_id', userId);
+async function setMFAEnabled(enabled: boolean, token: string): Promise<boolean> {
+  try {
+    const res = await fetch('/api/auth/mfa/state', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled, token }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function enableMFAForUser(token: string): Promise<boolean> {
+  return setMFAEnabled(true, token);
+}
+
+export async function disableMFAForUser(token: string): Promise<boolean> {
+  return setMFAEnabled(false, token);
 }
 
 // ----------------------------------------------------------------
-// Désactive le MFA
-// ----------------------------------------------------------------
-export async function disableMFAForUser(userId: string): Promise<void> {
-  await supabase
-    .from('user_mfa_settings')
-    .update({ enabled: false })
-    .eq('user_id', userId);
-}
-
-// ----------------------------------------------------------------
-// Récupère les paramètres MFA de l'utilisateur
+// Récupère les paramètres MFA de l'utilisateur (état public : `enabled`)
 // ----------------------------------------------------------------
 export async function getUserMFASettings(userId: string) {
   // maybeSingle et non single : un compte sans MFA configuré n'a tout
-  // simplement pas de ligne ici. `single()` traitait ce cas nominal comme une
-  // erreur et PostgREST répondait 406 à chaque chargement du profil.
+  // simplement pas de ligne ici.
   const { data } = await supabase
     .from('user_mfa_settings')
     .select('enabled')

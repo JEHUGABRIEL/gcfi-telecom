@@ -4,6 +4,8 @@
 
 GCFI Telecom is a French-first bilingual French/English corporate, services, training, and commerce site for a telecom/IT company in Bangui, Central African Republic. The app is deployed to Vercel and includes public pages, authenticated profiles, admin/backoffice screens, API route handlers, and Supabase edge functions.
 
+Stack: Next.js 15 App Router (source under `src/`), React 19, TypeScript strict, Tailwind CSS v4, Supabase (`@supabase/ssr`), TanStack Query, react-hook-form + zod, Vitest + Testing Library.
+
 ## Key locations
 
 - `src/app/` — Next.js App Router routes, layouts, metadata routes, auth pages, admin pages, and API handlers. `src/app/(main)/` contains the public site.

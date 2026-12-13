@@ -5,7 +5,6 @@ import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
 import { Newspaper, ChevronRight, ExternalLink, RefreshCw, Radio, TrendingUp, Cpu, Mail, CheckCircle2, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
-import { supabase } from '@/shared/lib/supabase';
 import { sanitizeHtml } from '@/shared/lib/sanitize';
 import { useNews } from '@/shared/lib/queries';
 import { useLang } from '@/shared/context/LanguageContext';
@@ -57,8 +56,19 @@ function SubscribeBlock() {
     setSubmitting(true);
     setError('');
     try {
-      await supabase.from('subscribers').insert([{ email: email.trim().toLowerCase(), subscribed_at: new Date().toISOString() }]);
-    } catch (_) { /* table absente → silencieux */ }
+      // Le quota et la validation sont appliqués côté serveur.
+      const res = await fetch('/api/public/subscribers', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), website: honeypot }),
+      });
+      if (res.status === 429) {
+        setError(n.error_rate_limit);
+        setSubmitting(false);
+        return;
+      }
+      if (!res.ok) throw new Error(`subscribe failed: ${res.status}`);
+    } catch (_) { /* réseau indisponible → silencieux, comme avant */ }
     // ✅ Seulement le flag, jamais l'email en clair
     localStorage.setItem('gcfi-newsletter-subscribed', 'true');
     setDone(true);

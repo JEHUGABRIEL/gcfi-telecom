@@ -1,7 +1,6 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { Send, CheckCircle, X, FileText, Phone, Mail, Building2, MessageSquare, DollarSign, Wrench } from 'lucide-react';
-import { supabase } from '@/shared/lib/supabase';
 import { logError } from '@/shared/lib/supabase-helpers';
 import { useLang } from '@/shared/context/LanguageContext';
 import { useNotifications } from '@/shared/context/NotificationContext';
@@ -79,17 +78,29 @@ export default function QuoteForm({ isOpen, onClose, defaultService }: QuoteForm
     setLoading(true);
     setError(null);
     try {
-      const { error: err } = await supabase.from('quotes').insert([{
-        full_name:    form.full_name.trim().slice(0, 100),
-        email:        form.email.trim().toLowerCase().slice(0, 150),
-        phone:        form.phone || null,
-        company:      form.company || null,
-        service_type: form.service_type,
-        message:      form.message.trim().slice(0, 2000),
-        budget:       form.budget || null,
-        status:       'nouveau',
-      }]);
-      if (err) throw err;
+      // La validation, le quota et le statut sont appliqués côté serveur.
+      const res = await fetch('/api/public/quotes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          full_name:    form.full_name,
+          email:        form.email,
+          phone:        form.phone,
+          company:      form.company,
+          service_type: form.service_type,
+          message:      form.message,
+          budget:       form.budget,
+          website:      honeypot,
+        }),
+      });
+      if (res.status === 429) {
+        const retry = Number(res.headers.get('Retry-After') ?? 0);
+        const mins = Math.max(1, Math.ceil(retry / 60));
+        trackFormError('quote', 'rate_limit');
+        setError(q.error_rate_limit.replace('{mins}', String(mins)).replace('{s}', mins > 1 ? 's' : ''));
+        return;
+      }
+      if (!res.ok) throw new Error(`quote submit failed: ${res.status}`);
       trackFormSubmit('quote', form.service_type || undefined);
       addNotification({ title: t.admin_page.notif_quote_sent, message: t.admin_page.notif_quote_sent_msg, type: 'info' });
       setStep('success');

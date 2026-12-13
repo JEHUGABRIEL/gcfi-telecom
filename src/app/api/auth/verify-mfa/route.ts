@@ -29,7 +29,8 @@ export async function POST(request: NextRequest) {
     const { userId, token } = body;
 
     if (
-      typeof userId !== 'string' || userId.length < 1 ||
+      typeof userId !== 'string' ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(userId) ||
       typeof token !== 'string' || !/^\d{6}$/.test(token)
     ) {
       return NextResponse.json({ error: 'Paramètres invalides' }, { status: 400 });
@@ -41,20 +42,33 @@ export async function POST(request: NextRequest) {
       process.env.SUPABASE_SERVICE_ROLE_KEY
     );
 
-    const { data } = await supabaseAdmin
+    const { data: settings } = await supabaseAdmin
       .from('user_mfa_settings')
-      .select('secret, failed_attempts, locked_until')
+      .select('enabled, failed_attempts, locked_until')
       .eq('user_id', userId)
-      .single();
+      .maybeSingle();
 
-    if (!data?.secret) {
+    // Le code ne vaut que pour un MFA réellement activé : un enrôlement en
+    // cours ne doit pas permettre de contourner la connexion.
+    if (!settings?.enabled) {
+      return NextResponse.json({ error: 'MFA non activé' }, { status: 400 });
+    }
+
+    // Le secret vit dans une table à part, inaccessible avec la clé publique.
+    const { data: secretRow } = await supabaseAdmin
+      .from('user_mfa_secrets')
+      .select('secret')
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (!secretRow?.secret) {
       return NextResponse.json({ error: 'MFA non configuré' }, { status: 400 });
     }
 
     // Verrouillage anti-brute-force : après MAX_ATTEMPTS échecs, on bloque
     // toute nouvelle tentative pendant LOCKOUT_MS, quel que soit le code fourni.
-    if (data.locked_until && new Date(data.locked_until) > new Date()) {
-      const remainingMin = Math.ceil((new Date(data.locked_until).getTime() - Date.now()) / 60000);
+    if (settings.locked_until && new Date(settings.locked_until) > new Date()) {
+      const remainingMin = Math.ceil((new Date(settings.locked_until).getTime() - Date.now()) / 60000);
       return NextResponse.json({ error: `Trop de tentatives. Réessayez dans ${remainingMin} min.` }, { status: 429 });
     }
 
@@ -63,13 +77,13 @@ export async function POST(request: NextRequest) {
       algorithm: 'SHA1',
       digits: 6,
       period: 30,
-      secret: OTPAuth.Secret.fromBase32(data.secret),
+      secret: OTPAuth.Secret.fromBase32(secretRow.secret),
     });
 
     // window: 1 tolère ±30s de décalage d'horloge
     const delta = totp.validate({ token, window: 1 });
     if (delta === null) {
-      const attempts = (data.failed_attempts ?? 0) + 1;
+      const attempts = (settings.failed_attempts ?? 0) + 1;
       const lockingOut = attempts >= MAX_ATTEMPTS;
       await supabaseAdmin
         .from('user_mfa_settings')
