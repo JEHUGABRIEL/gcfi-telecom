@@ -39,6 +39,8 @@ describe('uploadToCloudinary', () => {
 
   beforeEach(() => {
     vi.restoreAllMocks();
+    mockOpen.mockClear();
+    mockSend.mockClear();
     capturedOnload = null;
     capturedOnerror = null;
 
@@ -59,6 +61,30 @@ describe('uploadToCloudinary', () => {
     }
 
     vi.stubGlobal('XMLHttpRequest', MockXHR);
+    // La route de signature répond avant tout envoi vers Cloudinary.
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        cloudName: 'demo',
+        apiKey: 'test_key',
+        timestamp: 1700000000,
+        signature: 'test_signature',
+        folder: 'gcfi',
+      }),
+    })));
+  });
+
+  it('refuse l\'envoi quand la signature est refusée', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => ({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: 'Non authentifié' }),
+    })));
+
+    const file = new File(['fake'], 'test.jpg', { type: 'image/jpeg' });
+    await expect(uploadToCloudinary(file)).rejects.toThrow('Non authentifié');
+    expect(mockSend).not.toHaveBeenCalled();
   });
 
   it('rejette les types MIME non autorisés', async () => {

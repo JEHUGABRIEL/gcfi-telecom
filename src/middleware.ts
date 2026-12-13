@@ -71,6 +71,9 @@ export async function middleware(request: NextRequest) {
     || pathname === '/api/auth/admin-password-reset'
     || pathname.startsWith('/api/auth/mfa/');
   const isAdminSupportPage = pathname === '/reset-password' || pathname === '/auth/callback';
+  // Signature d'upload Cloudinary : utile aux deux projets (avatar du client,
+  // images du backoffice). La route vérifie elle-même la session.
+  const isUploadApi = pathname.startsWith('/api/upload/');
   const isApi = pathname.startsWith('/api/');
 
   // Le projet public ne doit plus exposer le point d'entrée du backoffice.
@@ -82,7 +85,7 @@ export async function middleware(request: NextRequest) {
 
   // Le projet admin ne sert que les écrans et endpoints nécessaires au
   // backoffice. La vérification du rôle et du MFA reste obligatoire ci-dessous.
-  if (appMode === 'admin' && !isAdminArea && !isAdminLogin && !isAdminAuthApi && !isAdminSupportPage) {
+  if (appMode === 'admin' && !isAdminArea && !isAdminLogin && !isAdminAuthApi && !isAdminSupportPage && !isUploadApi) {
     if (isApi) return new NextResponse(null, { status: 404 });
     return NextResponse.redirect(new URL('/admin-login', request.url));
   }

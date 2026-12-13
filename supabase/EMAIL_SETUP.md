@@ -200,13 +200,28 @@ obsolètes à la reprise.
 La fonction traite 10 emails par passage, soit jusqu'à 120 par heure — bien
 au-delà du volume réel, et sous le quota Brevo.
 
-**La fonction doit être redéployée** pour que ce garde-fou prenne effet. La
-version en ligne a d'ailleurs été déployée depuis `~/Téléchargements/`, pas
-depuis ce dépôt :
+**La fonction doit être redéployée** pour que ce garde-fou prenne effet. La version en ligne a d'ailleurs été déployée depuis `~/Téléchargements/`, pas depuis ce dépôt :
 
 ```
 npx supabase functions deploy send-emails
 ```
+
+### Accès à la fonction
+
+La fonction refuse désormais tout appel sans `Authorization: Bearer <clé
+service>`. Avant, un simple POST public la lançait : n'importe qui pouvait
+vider la file et consommer le quota Brevo.
+
+Le Database Webhook de production envoie déjà ce jeton : rien à changer de son
+côté. Le job pg_cron, lui, lisait la clé nulle part. Il faut donc, une fois :
+
+```sql
+select vault.create_secret('<clé service>', 'email_worker_key');
+select public.enable_email_drain();   -- si la vidange était active
+```
+
+Sans ce secret, `enable_email_drain()` échoue avec un message explicite au lieu
+de programmer un job qui recevrait 401 à chaque passage.
 
 ### Limite connue
 

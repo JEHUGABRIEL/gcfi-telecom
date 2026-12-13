@@ -19,6 +19,28 @@ const BREVO_API_KEY = Deno.env.get("BREVO_API_KEY");
 const BREVO_SENDER_EMAIL = "noreply@gcfi-rca.com";
 const BREVO_SENDER_NAME  = "GCFI Telecom";
 
+// Jeton attendu. La fonction était ouverte : n'importe qui pouvait la lancer
+// et vider la file, donc consommer le quota Brevo et marquer des emails comme
+// envoyés. Seul le détenteur de la clé service peut désormais l'appeler : le
+// Database Webhook de production, et le job pg_cron (voir la migration
+// `20261213000400_secure_email_worker.sql`).
+const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
+
+/** Compare deux chaînes sans laisser fuir la position du premier écart. */
+function sameSecret(a: string, b: string): boolean {
+  if (!a || !b || a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+function bearerToken(req: Request): string {
+  const header = req.headers.get("authorization") ?? "";
+  return header.replace(/^Bearer\s+/i, "").trim();
+}
+
 // Au-delà de ce délai, un email en attente n'est plus expédié mais marqué en
 // échec. Un email transactionnel périmé — « bienvenue » trois mois après
 // l'inscription, confirmation d'une commande déjà livrée — dessert plus qu'il
@@ -47,6 +69,14 @@ async function sendViaBrevo(to: string, subject: string, html: string): Promise<
 serve(async (req: Request) => {
   if (req.method !== "POST") {
     return new Response("Method not allowed", { status: 405 });
+  }
+
+  // Défaut fermé : sans clé service configurée, personne ne passe.
+  if (!sameSecret(bearerToken(req), SERVICE_KEY)) {
+    return new Response(JSON.stringify({ error: "Non autorisé" }), {
+      status: 401,
+      headers: { "Content-Type": "application/json" },
+    });
   }
 
   if (!BREVO_API_KEY) {

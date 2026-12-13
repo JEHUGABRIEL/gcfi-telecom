@@ -56,3 +56,12 @@ uri = "pg-functions://postgres/public/hook_password_verification_attempt"
 # SMTP local : `supabase start` route tout vers Inbucket (port 54324), donc
 # aucun email ne part vraiment en développement. La configuration SMTP de
 # production se fait dans le dashboard, pas ici — voir supabase/EMAIL_SETUP.md.
+
+# Edge function d'envoi d'emails.
+#
+# `verify_jwt = false` est volontaire : la fonction ne se fie pas au jeton
+# Supabase — n'importe quel compte connecté en possède un — mais à la clé
+# service envoyée en `Authorization: Bearer`. Voir
+# supabase/migrations/20261213000400_secure_email_worker.sql.
+[functions.send-emails]
+verify_jwt = false
