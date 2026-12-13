@@ -212,8 +212,16 @@ La fonction refuse désormais tout appel sans `Authorization: Bearer <clé
 service>`. Avant, un simple POST public la lançait : n'importe qui pouvait
 vider la file et consommer le quota Brevo.
 
-Le Database Webhook de production envoie déjà ce jeton : rien à changer de son
-côté. Le job pg_cron, lui, lisait la clé nulle part. Il faut donc, une fois :
+Le Database Webhook de production envoie déjà ce jeton : rien à changer de son côté. Le job pg_cron, lui, lisait la clé nulle part. Il faut donc, une fois :
+
+Avant de lancer la vidange, vérifier que la fonction est bien à jour et que le jeton est accepté :
+
+```
+# 1. la fonction doit répondre 401 sans en-tête Authorization
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://<ref>.supabase.co/functions/v1/send-emails"
+# 2. elle doit répondre 401 avec un jeton faux
+curl -s -o /dev/null -w "%{http_code}\n" -X POST "https://<ref>.supabase.co/functions/v1/send-emails" -H "Authorization: Bearer faux"
+```
 
 ```sql
 select vault.create_secret('<clé service>', 'email_worker_key');

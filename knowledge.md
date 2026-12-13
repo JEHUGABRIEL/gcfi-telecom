@@ -85,6 +85,18 @@ Each deploy script runs `vercel deploy --prod --project <project> --scope team_r
 
 Set `APP_MODE` explicitly on each project rather than relying on the production default: unset resolves to `public`, which redirects `/admin` **and** `/admin-login` to `/` and makes the backoffice login unreachable. After deploying, check that `/admin` returns `307 → /admin-login` on the admin domain, and on the public domain that `/admin` and `/admin-login` return `307 → /` while `/api/admin/*` returns `404`.
 
+Handy checks after any deploy (no login needed):
+
+- `POST /api/auth/mfa/setup`, `/api/auth/mfa/state`, `/api/auth/verify-mfa`, `POST /api/upload/signature` → `401` (and never a redirect).
+- `POST /api/public/quotes`, `/api/public/subscribers`, `/api/public/testimonials` with an empty body → `400`.
+- `POST https://<ref>.supabase.co/functions/v1/send-emails` → `401`.
+- `/api/upload/signature` must exist in the deployed build; it is served on both projects (it is in `isUploadApi` in the middleware).
+
+### Deployments that are easy to miss
+
+- **Edge functions**: `git push` does not deploy them, and the Supabase CLI needs a login profile (`supabase login --token <token>`), which was not configured on this machine. Re-deploy `send-emails` from the dashboard (Functions → deploy) after any edit there; the current version reads `SUPABASE_SERVICE_ROLE_KEY` from the environment and verifies the `Authorization: Bearer` header itself, so `verify_jwt` can stay on.
+- **Supabase migrations** are also not applied automatically. The two hardening migrations of 2026-12-13 (`000300` reads/admin policies, `000400` email worker + Vault key) must be run in the dashboard SQL Editor. They are re-runnable (`DROP POLICY IF EXISTS` / `CREATE OR REPLACE`).
+
 ## Conventions
 
 - Use the `@/*` alias for imports from `src/*`.
@@ -95,6 +107,11 @@ Set `APP_MODE` explicitly on each project rather than relying on the production 
 - TypeScript is strict. Shared types in `src/shared/types/` must stay synchronized with Supabase migrations.
 - `LanguageContext` defaults to French, persists as `gcfi-lang`, and localized database queries use the active `lang` value. Supabase Auth replies in English whatever the UI language: translate the errors it returns through the `t.auth.error_*` keys (`translateError()` in `AuthModal`) instead of displaying the raw message, and use a `{time}`-style template when a value has to be injected.
 - Roles are stored in `profiles.role` as `client`, `admin`, or `superadmin`. Admin routes require the appropriate role; enabled TOTP MFA also requires a valid signed `mfa_verified` cookie.
+
+- Public reads: `testimonials_select` needs `deleted_at IS NULL AND status = 'approved'`; `comments_select` needs `status = 'approved'`; `comments_insert` forces `status = 'pending'` and `auth.uid() = user_id`; `trainings` writes are `is_admin()` only. The public pages already filter on `approved`, so nothing visible disappears.
+- `comments.status` defaults to `pending`; the admin moderation screen is the only way a comment becomes `approved`.
+- Cloudinary uploads are signed by `/api/upload/signature` (server secret, timestamp + folder in the signature). `NEXT_PUBLIC_CLOUDINARY_UPLOAD_PRESET` is no longer used by `cloudinary.ts`; keep the preset in Cloudinary only if older builds still call it.
+- `send-emails` requires `Authorization: Bearer SUPABASE_SERVICE_ROLE_KEY`. The pg_cron job reads that key from Vault (`email_worker_key`) via `email_worker_headers()`; `enable_email_drain()` fails loudly if the secret is missing.
 
 ## Gotchas and constraints
 
