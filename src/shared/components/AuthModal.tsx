@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
+import { useModalFocus } from '@/shared/hooks/useModalFocus';
 import { X, LogIn, UserPlus, Shield, Mail, Lock, User, ArrowLeft, CheckCircle, Eye, EyeOff } from 'lucide-react';
 import { supabase } from '@/shared/lib/supabase';
 import { useAuth } from '@/shared/context/AuthContext';
@@ -36,6 +37,8 @@ export default function AuthModal() {
   const switchMode = (next: AuthMode) => { reset(); setMode(next); };
 
   const close = () => { setShowAuthModal(false); setTimeout(() => switchMode('login'), 300); };
+  const titleId = React.useId();
+  const panelRef = useModalFocus(showAuthModal, close);
 
   /* ── Google OAuth ─────────────────────────────────────────── */
   const handleGoogle = async () => {
@@ -133,6 +136,11 @@ export default function AuthModal() {
 
           {/* Panel */}
           <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.92, y: 24 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.92, y: 24 }}
@@ -144,13 +152,13 @@ export default function AuthModal() {
 
             <div className="p-8">
               {/* Bouton fermer */}
-              <button onClick={close} className="absolute top-6 right-6 p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors text-slate-400">
+              <button type="button" onClick={close} aria-label={t.common.close} className="absolute top-6 right-6 p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors text-slate-400">
                 <X className="w-5 h-5" />
               </button>
 
               {/* Bouton retour (forgot) */}
               {mode === 'forgot' && (
-                <button onClick={() => switchMode('login')} className="absolute top-6 left-6 p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors text-slate-400">
+                <button type="button" onClick={() => switchMode('login')} aria-label={t.common.back} className="absolute top-6 left-6 p-2 hover:bg-slate-100 dark:hover:bg-slate-700 rounded-full transition-colors text-slate-400">
                   <ArrowLeft className="w-5 h-5" />
                 </button>
               )}
@@ -162,7 +170,7 @@ export default function AuthModal() {
                   {mode === 'signup' && <UserPlus className="w-7 h-7 text-[var(--accent)]" />}
                   {mode === 'forgot' && <Mail     className="w-7 h-7 text-[var(--accent)]" />}
                 </div>
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white">
+                <h2 id={titleId} tabIndex={-1} data-modal-initial-focus className="text-2xl font-black text-slate-900 dark:text-white">
                   {mode === 'login'  && t.auth.login_title}
                   {mode === 'signup' && t.auth.signup_title}
                   {mode === 'forgot' && t.auth.forgot_title}

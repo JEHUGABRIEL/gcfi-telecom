@@ -127,6 +127,8 @@ export default function Header({ onContactOpen }: HeaderProps) {
   const [megaMenu,     setMegaMenu]     = React.useState<'services' | 'formations' | null>(null);
   const pathname = usePathname();
   const headerRef = React.useRef<HTMLElement>(null);
+  const mobileMenuButtonRef = React.useRef<HTMLButtonElement>(null);
+  const servicesMenuButtonRef = React.useRef<HTMLButtonElement>(null);
 
   const closeMenu = () => setIsMenuOpen(false);
   const closeMega = () => setMegaMenu(null);
@@ -184,7 +186,7 @@ export default function Header({ onContactOpen }: HeaderProps) {
                 {t.nav.home}
               </Link>
 
-              <button onClick={() => setMegaMenu(m => m === 'services' ? null : 'services')}
+              <button ref={servicesMenuButtonRef} onClick={() => setMegaMenu(m => m === 'services' ? null : 'services')}
                 className={cn('flex items-center gap-1 px-3.5 py-2 rounded-lg text-sm font-semibold transition-colors',
                   pathname.startsWith('/services') || megaMenu === 'services'
                     ? 'text-[#C1272D] bg-red-50 dark:bg-red-900/20'
@@ -282,7 +284,7 @@ export default function Header({ onContactOpen }: HeaderProps) {
                 <Phone className="w-4 h-4" /> {t.nav.contact}
               </button>
 
-              <button onClick={() => setIsMenuOpen(v => !v)}
+              <button ref={mobileMenuButtonRef} onClick={() => setIsMenuOpen(v => !v)}
                 className="lg:hidden p-2 text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors">
                 {isMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
               </button>
@@ -292,7 +294,10 @@ export default function Header({ onContactOpen }: HeaderProps) {
 
         {/* Mega menu */}
         <AnimatePresence>
-          {megaMenu && <MegaMenu type={megaMenu} onClose={closeMega} onContactOpen={onContactOpen} t={t} />}
+          {megaMenu && <MegaMenu type={megaMenu} onClose={closeMega} onContactOpen={() => {
+            servicesMenuButtonRef.current?.focus();
+            onContactOpen();
+          }} t={t} />}
         </AnimatePresence>
       </header>
 
@@ -333,7 +338,11 @@ export default function Header({ onContactOpen }: HeaderProps) {
                   </div>
                 </Link>
               ) : (
-                <button onClick={() => { setShowAuthModal(true); closeMenu(); }}
+                <button onClick={() => {
+                  mobileMenuButtonRef.current?.focus();
+                  closeMenu();
+                  setShowAuthModal(true);
+                }}
                   className="flex items-center gap-3 mx-4 mt-4 p-3 rounded-xl bg-[#C1272D] text-white font-bold text-sm hover:bg-red-700 transition-all">
                   <div className="w-10 h-10 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
                     <User className="w-5 h-5" />
@@ -378,7 +387,11 @@ export default function Header({ onContactOpen }: HeaderProps) {
                     </button>
                   ))}
                 </div>
-                <button onClick={() => { onContactOpen(); closeMenu(); }}
+                <button onClick={() => {
+                  mobileMenuButtonRef.current?.focus();
+                  closeMenu();
+                  onContactOpen();
+                }}
                   className="flex items-center justify-center gap-2 w-full px-4 py-3.5 rounded-xl text-sm font-bold text-white bg-[#C1272D] hover:bg-red-700 transition-all shadow-lg">
                   <Phone className="w-4 h-4" /> {t.header.contact_us}
                 </button>

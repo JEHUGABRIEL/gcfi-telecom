@@ -3,6 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
+import CarouselControls from '@/shared/components/ui/CarouselControls';
+import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import { GraduationCap, Clock, ChevronRight, X, CheckCircle, Info, Search, Filter, ArrowUpDown, ArrowRight } from 'lucide-react';
 import Fuse from 'fuse.js';
 import { Course } from '@/shared/types';
@@ -12,6 +14,7 @@ import { useTrainings } from '@/shared/lib/queries';
 import { useRouter } from 'next/navigation';
 import { useContact } from '@/shared/context/ContactContext';
 import { useLang } from '@/shared/context/LanguageContext';
+import CatalogStatus from '@/shared/components/ui/CatalogStatus';
 import { trackEnroll } from '@/shared/lib/ga-events';
 
 function getSortOptions(t: any) {
@@ -43,12 +46,12 @@ export default function TrainingModule() {
   const { openContact: onContactOpen } = useContact();
   const { user, profile, requireAuth } = useAuth();
 
-  const { data: courses = [], isLoading: coursesLoading } = useTrainings(lang) as { data: Course[], isLoading: boolean };
+  const { data, isPending, isLoadingError, refetch } = useTrainings(lang);
+  const courses: Course[] = data ?? [];
   const [selectedTag, setSelectedTag]   = React.useState<string | null>(null);
   const [searchQuery, setSearchQuery]   = React.useState('');
   const [isFilterOpen, setIsFilterOpen] = React.useState(false);
   const [sortBy, setSortBy]             = React.useState('default');
-  const [heroSlide, setHeroSlide]       = React.useState(0);
 
   const SLIDES = React.useMemo(() => {
     const s = (t.formation_page as any).slides;
@@ -60,10 +63,8 @@ export default function TrainingModule() {
     }));
   }, [t]);
 
-  React.useEffect(() => {
-    const t = setInterval(() => setHeroSlide(s => (s + 1) % SLIDES.length), 5000);
-    return () => clearInterval(t);
-  }, []);
+  const heroCarousel = useAutoCarousel(SLIDES.length);
+  const { index: heroSlide, reduceMotion } = heroCarousel;
 
   const allTags = React.useMemo(
     () => Array.from(new Set(courses.flatMap(c => c.tags || []))),
@@ -106,23 +107,16 @@ export default function TrainingModule() {
     });
   };
 
-  if (coursesLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-slate-100 dark:border-slate-800 border-t-[#C1272D] rounded-full animate-spin" />
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900">
 
       {/* ── Hero slideshow ── */}
-      <div className="relative h-[52vh] min-h-[380px] overflow-hidden">
+      <div className="relative h-[52vh] min-h-[380px] overflow-hidden" {...heroCarousel.interactionProps}>
+        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
-            initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 1.1 }} className="absolute inset-0">
+            initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
             <Image src={SLIDES[heroSlide].src} alt={SLIDES[heroSlide].tag}
               fill className="object-cover" sizes="100vw" priority />
           </motion.div>
@@ -131,8 +125,8 @@ export default function TrainingModule() {
         <div className="relative h-full flex flex-col items-center justify-center text-center px-4 pt-16">
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
-              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.45 }} className="flex flex-col items-center">
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
+              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[heroSlide].tag}
               </span>
@@ -142,7 +136,7 @@ export default function TrainingModule() {
               <p className="text-white/80 max-w-xl">{SLIDES[heroSlide].sub}</p>
             </motion.div>
           </AnimatePresence>
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="mt-8 flex gap-3">
+          <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.5 }} className="mt-8 flex gap-3">
             <a href="#courses" className="flex items-center gap-2 px-6 py-3 bg-[#C1272D] text-white rounded-xl font-bold text-sm hover:bg-red-600 transition-all shadow-lg">
               {t.formation_page.hero_cta} <ArrowRight className="w-4 h-4" />
             </a>
@@ -234,7 +228,11 @@ export default function TrainingModule() {
           )}
         </AnimatePresence>
 
-        {filteredCourses.length === 0 ? (
+        {isPending ? (
+          <CatalogStatus state="loading" />
+        ) : isLoadingError ? (
+          <CatalogStatus state="error" onRetry={() => { void refetch(); }} />
+        ) : filteredCourses.length === 0 ? (
           <div className="text-center py-20">
             <GraduationCap className="w-16 h-16 text-slate-200 dark:text-slate-700 mx-auto mb-4" />
             <p className="text-slate-500 dark:text-slate-400 font-bold">

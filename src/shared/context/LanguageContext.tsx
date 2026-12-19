@@ -1305,6 +1305,10 @@ export const TRANSLATIONS = {
     },
     common: {
       loading: 'Chargement...',
+      carousel_pause: 'Mettre le défilement en pause',
+      carousel_play: 'Reprendre le défilement',
+      carousel_previous: 'Diapositive précédente',
+      carousel_next: 'Diapositive suivante',
       error: 'Une erreur est survenue.',
       close: 'Fermer',
       back: 'Retour',
@@ -2652,6 +2656,10 @@ export const TRANSLATIONS = {
     },
     common: {
       loading: 'Loading...',
+      carousel_pause: 'Pause slideshow',
+      carousel_play: 'Play slideshow',
+      carousel_previous: 'Previous slide',
+      carousel_next: 'Next slide',
       error: 'An error occurred.',
       close: 'Close',
       back: 'Back',

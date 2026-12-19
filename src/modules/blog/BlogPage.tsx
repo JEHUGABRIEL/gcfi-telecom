@@ -2,11 +2,14 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
+import CarouselControls from '@/shared/components/ui/CarouselControls';
+import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import { Calendar, Clock, ArrowRight, BookOpen, Search, Sparkles, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
 import { useLang, type Translations } from '@/shared/context/LanguageContext';
+import CatalogStatus from '@/shared/components/ui/CatalogStatus';
 import { useBlogPosts, type BlogPost } from './services/blog.service';
 
 function formatDate(dateStr: string, lang: string) {
@@ -38,11 +41,10 @@ function AuthorAvatar({ name, className }: { name: string; className?: string })
   );
 }
 
-function FeaturedPost({ post, lang, t, onOpen }: { post: BlogPost; lang: string; t: any; onOpen: () => void }) {
+function FeaturedPost({ post, lang, t }: { post: BlogPost; lang: string; t: Translations }) {
   return (
     <motion.article initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-      onClick={onOpen}
-      className="group grid md:grid-cols-2 gap-0 bg-white dark:bg-slate-900 rounded-[2.5rem] overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-2xl transition-all cursor-pointer mb-14">
+      className="group relative isolate grid md:grid-cols-2 gap-0 bg-white dark:bg-slate-900 rounded-[2.5rem] overflow-hidden border border-slate-100 dark:border-slate-800 shadow-sm hover:shadow-2xl transition-all mb-14">
       <div className="relative h-64 md:h-auto overflow-hidden bg-slate-100 dark:bg-slate-800">
         {post.image ? (
           <Image src={post.image} alt={post.title} fill priority
@@ -64,7 +66,10 @@ function FeaturedPost({ post, lang, t, onOpen }: { post: BlogPost; lang: string;
           )}
         </div>
         <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white mb-4 leading-tight group-hover:text-[var(--accent)] transition-colors">
-          {post.title}
+          <Link href={`/blog/${post.id}`}
+            className="after:absolute after:inset-0 after:z-10 after:rounded-[2.5rem] focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--accent)]">
+            {post.title}
+          </Link>
         </h2>
         <p className="text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3 mb-6">{post.excerpt}</p>
         <div className="flex items-center gap-4 mb-8">
@@ -92,19 +97,15 @@ function FeaturedPost({ post, lang, t, onOpen }: { post: BlogPost; lang: string;
 }
 
 export default function BlogPage() {
-  const router = useRouter();
   const { t, lang } = useLang();
-  const { data: posts = [], isLoading } = useBlogPosts();
+  const { data: posts = [], isPending, isLoadingError, refetch } = useBlogPosts();
   const [activeCategory, setActiveCategory] = React.useState<string | null>(null);
   const [search, setSearch] = React.useState('');
-  const [heroSlide, setHeroSlide] = React.useState(0);
 
   const SLIDES = React.useMemo(() => getHeroSlides(t), [t]);
 
-  React.useEffect(() => {
-    const id = setInterval(() => setHeroSlide(s => (s + 1) % SLIDES.length), 5000);
-    return () => clearInterval(id);
-  }, [SLIDES.length]);
+  const heroCarousel = useAutoCarousel(SLIDES.length);
+  const { index: heroSlide, reduceMotion } = heroCarousel;
 
   const categories = Array.from(new Set(posts.map(p => p.category).filter(Boolean)));
 
@@ -117,21 +118,16 @@ export default function BlogPage() {
 
   const [featured, ...rest] = filtered;
 
-  if (isLoading) return (
-    <div className="min-h-screen flex items-center justify-center">
-      <div className="w-10 h-10 border-4 border-slate-100 border-t-[var(--accent)] rounded-full animate-spin" />
-    </div>
-  );
-
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900">
 
       {/* ── Hero slideshow ── */}
-      <div className="relative h-[56vh] min-h-[420px] overflow-hidden">
+      <div className="relative h-[56vh] min-h-[420px] overflow-hidden" {...heroCarousel.interactionProps}>
+        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
-            initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 1.1 }} className="absolute inset-0">
+            initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
             <Image src={SLIDES[heroSlide].src} alt={SLIDES[heroSlide].tag} fill className="object-cover" sizes="100vw" priority />
           </motion.div>
         </AnimatePresence>
@@ -140,8 +136,8 @@ export default function BlogPage() {
         <div className="relative h-full flex flex-col items-center justify-center text-center px-4 pt-16">
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
-              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.45 }} className="flex flex-col items-center">
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
+              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 <BookOpen className="w-3.5 h-3.5" /> {SLIDES[heroSlide].tag}
               </span>
@@ -151,7 +147,7 @@ export default function BlogPage() {
               <p className="text-white/80 text-lg max-w-xl">{SLIDES[heroSlide].sub}</p>
             </motion.div>
           </AnimatePresence>
-          <motion.a href="#articles" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
+          <motion.a href="#articles" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.5 }}
             className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-[#C1272D] text-white rounded-xl font-bold text-sm hover:bg-red-600 transition-all shadow-lg">
             {t.blog.hero_cta} <ArrowRight className="w-4 h-4" />
           </motion.a>
@@ -192,7 +188,11 @@ export default function BlogPage() {
           )}
         </div>
 
-        {filtered.length === 0 ? (
+        {isPending ? (
+          <CatalogStatus state="loading" />
+        ) : isLoadingError ? (
+          <CatalogStatus state="error" onRetry={() => { void refetch(); }} />
+        ) : filtered.length === 0 ? (
           <div className="text-center py-24">
             <BookOpen className="w-16 h-16 text-slate-200 dark:text-slate-700 mx-auto mb-4" />
             <p className="text-slate-500 font-bold">{posts.length === 0 ? t.blog.empty : t.blog.no_results}</p>
@@ -200,7 +200,7 @@ export default function BlogPage() {
         ) : (
           <>
             {/* ── Article à la une ─────────────────────────────── */}
-            <FeaturedPost post={featured} lang={lang} t={t} onOpen={() => router.push(`/blog/${featured.id}`)} />
+            <FeaturedPost post={featured} lang={lang} t={t} />
 
             {/* ── Grille des autres articles ───────────────────── */}
             {rest.length > 0 && (
@@ -209,8 +209,8 @@ export default function BlogPage() {
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {rest.map((post, i) => (
                     <motion.article key={post.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.05 }} onClick={() => router.push(`/blog/${post.id}`)}
-                      className="group bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 hover:shadow-2xl transition-all cursor-pointer flex flex-col">
+                      transition={{ delay: i * 0.05 }}
+                      className="group relative isolate bg-white dark:bg-slate-900 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-800 hover:shadow-2xl transition-all flex flex-col">
                       <div className="h-48 overflow-hidden bg-slate-100 dark:bg-slate-800 relative">
                         {post.image ? (
                           <Image src={post.image} alt={post.title} fill className="object-cover group-hover:scale-105 transition-transform duration-500" sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" />
@@ -232,7 +232,12 @@ export default function BlogPage() {
                           </span>
                           {post.read_time && <span className="flex items-center gap-1"><Clock className="w-3.5 h-3.5" /> {post.read_time} {t.blog.min_read}</span>}
                         </div>
-                        <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2 group-hover:text-[var(--accent)] transition-colors line-clamp-2">{post.title}</h3>
+                        <h3 className="text-lg font-black text-slate-900 dark:text-white mb-2 group-hover:text-[var(--accent)] transition-colors line-clamp-2">
+                          <Link href={`/blog/${post.id}`}
+                            className="after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--accent)]">
+                            {post.title}
+                          </Link>
+                        </h3>
                         <p className="text-sm text-slate-500 dark:text-slate-400 leading-relaxed line-clamp-3 flex-1 mb-5">{post.excerpt}</p>
                         <div className="flex items-center gap-2.5 pt-4 border-t border-slate-100 dark:border-slate-800">
                           <AuthorAvatar name={post.author} className="w-7 h-7 text-xs" />

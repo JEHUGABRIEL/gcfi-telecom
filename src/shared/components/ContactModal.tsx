@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { motion, AnimatePresence } from 'motion/react';
+import { useModalFocus } from '@/shared/hooks/useModalFocus';
 import { X, Send, Phone } from 'lucide-react';
 import Input from './ui/Input';
 import { useLang } from '@/shared/context/LanguageContext';
@@ -25,6 +26,8 @@ interface ContactModalProps {
 
 export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
   const { t } = useLang();
+  const titleId = React.useId();
+  const panelRef = useModalFocus(isOpen, onClose);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [isSuccess, setIsSuccess] = React.useState(false);
 
@@ -63,6 +66,11 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
             className="fixed inset-0 bg-black/60 backdrop-blur-sm z-[60]"
           />
           <motion.div
+            ref={panelRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
+            tabIndex={-1}
             initial={{ opacity: 0, scale: 0.95, y: 20 }}
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 20 }}
@@ -71,11 +79,13 @@ export default function ContactModal({ isOpen, onClose }: ContactModalProps) {
             <div className="p-8">
               <div className="flex justify-between items-center mb-8">
                 <div>
-                  <h2 className="text-2xl font-bold text-slate-900 dark:text-white">{t.contact.title}</h2>
+                  <h2 id={titleId} tabIndex={-1} data-modal-initial-focus className="text-2xl font-bold text-slate-900 dark:text-white">{t.contact.title}</h2>
                   <p className="text-sm text-slate-500 dark:text-slate-400">{t.contact.subtitle}</p>
                 </div>
-                <button 
+                <button
+                  type="button"
                   onClick={onClose}
+                  aria-label={t.common.close}
                   className="p-2 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-full transition-colors text-slate-500"
                 >
                   <X className="w-6 h-6" />

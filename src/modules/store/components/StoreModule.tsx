@@ -2,8 +2,10 @@
 
 import React from 'react';
 import Image from 'next/image';
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
+import CarouselControls from '@/shared/components/ui/CarouselControls';
+import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import Fuse from 'fuse.js';
 import {
   ShoppingCart, Search, Filter, Star, ShoppingBag, X,
@@ -14,6 +16,7 @@ import { Product, CartItem } from '@/shared/types';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/shared/context/AuthContext';
 import { useLang } from '@/shared/context/LanguageContext';
+import CatalogStatus from '@/shared/components/ui/CatalogStatus';
 import { useNotifications } from '@/shared/context/NotificationContext';
 import { supabase } from '@/shared/lib/supabase';
 import { logError } from '@/shared/lib/supabase-helpers';
@@ -34,18 +37,16 @@ function getSortOptions(t: any) {
 }
 
 /* ── Carte produit réutilisable ──────────────────────────────── */
-function ProductCard({ product, wishlist, onToggleWishlist, onAddToCart, onSelect }: {
+function ProductCard({ product, wishlist, onToggleWishlist, onAddToCart }: {
   product: Product;
   wishlist: string[];
-  onToggleWishlist: (id: string, e: React.MouseEvent) => void;
+  onToggleWishlist: (id: string) => void;
   onAddToCart: (p: Product) => void;
-  onSelect: (p: Product) => void;
 }) {
   const { t } = useLang();
   return (
     <motion.div layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-      className="group bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-all shadow-sm flex flex-col cursor-pointer"
-      onClick={() => onSelect(product)}>
+      className="group relative isolate bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-all shadow-sm flex flex-col">
       <div className="relative h-48 overflow-hidden">
         <Image src={product.image} alt={product.name} fill
           className="object-cover group-hover:scale-110 transition-transform duration-500"
@@ -56,8 +57,10 @@ function ProductCard({ product, wishlist, onToggleWishlist, onAddToCart, onSelec
             -{product.discount ?? 0}%
           </span>
         )}
-        <button onClick={e => onToggleWishlist(product.id, e)}
-          className={cn("absolute top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-lg",
+        <button type="button" onClick={() => onToggleWishlist(product.id)}
+          aria-label={`${t.profile_page.my_wishlist} : ${product.name}`}
+          aria-pressed={wishlist.includes(product.id)}
+          className={cn("absolute z-20 top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-lg",
             wishlist.includes(product.id)
               ? "bg-[var(--accent)] text-white"
               : "bg-white/90 dark:bg-slate-800/90 text-slate-400 hover:text-[var(--accent)]")}>
@@ -66,7 +69,12 @@ function ProductCard({ product, wishlist, onToggleWishlist, onAddToCart, onSelec
       </div>
       <div className="p-5 flex-1 flex flex-col">
         <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)] mb-1">{product.category}</p>
-        <h3 className="font-bold text-slate-900 dark:text-white mb-2 group-hover:text-[var(--accent)] transition-colors">{product.name}</h3>
+        <h3 className="font-bold text-slate-900 dark:text-white mb-2 group-hover:text-[var(--accent)] transition-colors">
+          <Link href={`/boutique/${product.id}`}
+            className="after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--accent)]">
+            {product.name}
+          </Link>
+        </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 line-clamp-2 flex-1">{product.description}</p>
         <div className="flex items-center justify-between mt-auto">
           <div className="flex items-baseline gap-2 flex-wrap">
@@ -85,8 +93,8 @@ function ProductCard({ product, wishlist, onToggleWishlist, onAddToCart, onSelec
               </p>
             )}
           </div>
-          <button onClick={e => { e.stopPropagation(); onAddToCart(product); }}
-            className="flex items-center gap-1.5 bg-[var(--accent)] text-white px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all">
+          <button type="button" onClick={() => onAddToCart(product)}
+            className="relative z-20 flex items-center gap-1.5 bg-[var(--accent)] text-white px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all">
             <Plus className="w-3.5 h-3.5" /> {t.boutique.add}
           </button>
         </div>
@@ -97,10 +105,9 @@ function ProductCard({ product, wishlist, onToggleWishlist, onAddToCart, onSelec
 
 export default function StoreModule() {
   const { user, profile, requireAuth } = useAuth();
-  const router = useRouter();
   const { t, lang } = useLang();
   const { addNotification } = useNotifications();
-  const { data: allProducts = [], isLoading: productsLoading } = useProducts(lang);
+  const { data: allProducts = [], isPending, isLoadingError, refetch } = useProducts(lang);
 
   // Déduplication : si la DB a des doublons malgré le filtre langue, on garde le 1er
   const dedupedProducts = React.useMemo(() => {
@@ -119,7 +126,6 @@ export default function StoreModule() {
   );
 
   const [visibleCount, setVisibleCount] = React.useState(8);
-  const [heroSlide, setHeroSlide] = React.useState(0);
 
   const SLIDES = React.useMemo(() =>
     (t.store_slides as unknown as any[]).map((s: any, i: number) => ({
@@ -135,10 +141,8 @@ export default function StoreModule() {
     [t]
   );
 
-  React.useEffect(() => {
-    const t = setInterval(() => setHeroSlide(s => (s + 1) % SLIDES.length), 5000);
-    return () => clearInterval(t);
-  }, []);
+  const heroCarousel = useAutoCarousel(SLIDES.length);
+  const { index: heroSlide, reduceMotion } = heroCarousel;
   const [showPromoBanner, setShowPromoBanner] = React.useState(true);
   const promoProducts = React.useMemo(
     () => dedupedProducts.filter(p => p.is_promo || (p.discount ?? 0) > 0).slice(0, 4),
@@ -151,8 +155,7 @@ export default function StoreModule() {
   }, []);
   React.useEffect(() => { localStorage.setItem('wishlist', JSON.stringify(wishlist)); }, [wishlist]);
 
-  const toggleWishlist = (productId: string, e: React.MouseEvent) => {
-    e.stopPropagation();
+  const toggleWishlist = (productId: string) => {
     setWishlist(prev => prev.includes(productId) ? prev.filter(id => id !== productId) : [...prev, productId]);
   };
 
@@ -338,23 +341,16 @@ export default function StoreModule() {
   const cartTotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
 
-  if (productsLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-slate-100 dark:border-slate-800 border-t-[var(--accent)] rounded-full animate-spin" />
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900">
 
       {/* ── Hero slideshow ── */}
-      <div className="relative h-[50vh] min-h-[360px] overflow-hidden">
+      <div className="relative h-[50vh] min-h-[360px] overflow-hidden" {...heroCarousel.interactionProps}>
+        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
-            initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 1.1 }} className="absolute inset-0">
+            initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
             <Image src={SLIDES[heroSlide].src} alt={SLIDES[heroSlide].tag}
               fill className="object-cover" sizes="100vw" priority
               unoptimized={SLIDES[heroSlide].src.startsWith('/')} />
@@ -364,8 +360,8 @@ export default function StoreModule() {
         <div className="relative h-full flex flex-col items-center justify-center text-center px-4 pt-16">
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
-              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.45 }} className="flex flex-col items-center">
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
+              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[heroSlide].tag}
               </span>
@@ -375,7 +371,7 @@ export default function StoreModule() {
               <p className="text-white/80 max-w-xl">{SLIDES[heroSlide].sub}</p>
             </motion.div>
           </AnimatePresence>
-          <motion.a href="#products" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
+          <motion.a href="#products" initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.5 }}
             className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-[#C1272D] text-white rounded-xl font-bold text-sm hover:bg-red-600 transition-all shadow-lg">
             {t.boutique.explore_cta} <ArrowRight className="w-4 h-4" />
           </motion.a>
@@ -520,7 +516,11 @@ export default function StoreModule() {
         </AnimatePresence>
 
         {/* Products — grouped by category when "Tous" selected, flat grid otherwise */}
-        {filteredProducts.length === 0 ? (
+        {isPending ? (
+          <CatalogStatus state="loading" />
+        ) : isLoadingError ? (
+          <CatalogStatus state="error" onRetry={() => { void refetch(); }} />
+        ) : filteredProducts.length === 0 ? (
           <div className="text-center py-20">
             <ShoppingBag className="w-16 h-16 text-slate-200 dark:text-slate-700 mx-auto mb-4" />
             <p className="text-slate-500 dark:text-slate-400 font-bold">{t.boutique.empty}</p>
@@ -531,7 +531,7 @@ export default function StoreModule() {
             {filteredProducts.slice(0, visibleCount).map((product) => (
               <ProductCard key={product.id} product={product}
                 wishlist={wishlist} onToggleWishlist={toggleWishlist}
-                onAddToCart={addToCart} onSelect={product => router.push(`/boutique/${product.id}`)} />
+                onAddToCart={addToCart} />
             ))}
           </div>
         ) : (
@@ -558,7 +558,7 @@ export default function StoreModule() {
                   {items.map((product) => (
                     <ProductCard key={product.id} product={product}
                       wishlist={wishlist} onToggleWishlist={toggleWishlist}
-                      onAddToCart={addToCart} onSelect={product => router.push(`/boutique/${product.id}`)} />
+                      onAddToCart={addToCart} />
                   ))}
                 </div>
               </div>

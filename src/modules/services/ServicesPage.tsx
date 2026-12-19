@@ -3,6 +3,8 @@
 import React from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
+import CarouselControls from '@/shared/components/ui/CarouselControls';
+import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import {
   Wifi, Network, Shield, Camera, Satellite, Server, CheckCircle,
   Wrench, Zap, Video, Globe, Lock, Radio, HardDrive, Truck,
@@ -59,12 +61,9 @@ export default function ServicesPage() {
 
   const [allServices, setAllServices] = React.useState<{ icon: React.ElementType; title: string; description: string; features: readonly string[] }[]>([]);
   const [loading, setLoading] = React.useState(true);
-  const [slide, setSlide] = React.useState(0);
 
-  React.useEffect(() => {
-    const t = setInterval(() => setSlide(s => (s + 1) % SLIDES.length), 5000);
-    return () => clearInterval(t);
-  }, []);
+  const heroCarousel = useAutoCarousel(SLIDES.length);
+  const { index: slide, reduceMotion } = heroCarousel;
 
   React.useEffect(() => {
     supabase.from('services').select('id, title, description, icon').is('deleted_at', null).eq('is_active', true)
@@ -79,11 +78,12 @@ export default function ServicesPage() {
     <div className="min-h-screen bg-white dark:bg-slate-900">
 
       {/* ── Hero slideshow ── */}
-      <div className="relative h-[56vh] min-h-[420px] overflow-hidden">
+      <div className="relative h-[56vh] min-h-[420px] overflow-hidden" {...heroCarousel.interactionProps}>
+        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
         <AnimatePresence mode="sync">
           <motion.div key={slide}
-            initial={{ opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: 1.1 }} className="absolute inset-0">
+            initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
             <Image src={SLIDES[slide].src} alt={SLIDES[slide].tag} fill className="object-cover" sizes="100vw" priority />
           </motion.div>
         </AnimatePresence>
@@ -92,8 +92,8 @@ export default function ServicesPage() {
         <div className="relative h-full flex flex-col items-center justify-center text-center px-4 pt-16">
           <AnimatePresence mode="wait">
             <motion.div key={slide}
-              initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.45 }} className="flex flex-col items-center">
+              initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
+              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[slide].tag}
               </span>
@@ -103,7 +103,7 @@ export default function ServicesPage() {
               <p className="text-white/80 text-lg max-w-xl">{SLIDES[slide].sub}</p>
             </motion.div>
           </AnimatePresence>
-          <motion.button onClick={openContact} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }}
+          <motion.button onClick={openContact} initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.5 }}
             className="mt-8 inline-flex items-center gap-2 px-6 py-3 bg-[#C1272D] text-white rounded-xl font-bold text-sm hover:bg-red-600 transition-all shadow-lg">
             {t.services_page.hero_cta} <ArrowRight className="w-4 h-4" />
           </motion.button>
