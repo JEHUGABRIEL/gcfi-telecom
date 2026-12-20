@@ -1,16 +1,18 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import ProductCard from './ProductCard';
+import { getProductPrice } from '../product-price';
 import { motion, AnimatePresence } from 'motion/react';
-import CarouselControls from '@/shared/components/ui/CarouselControls';
 import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import Fuse from 'fuse.js';
 import {
   ShoppingCart, Search, Filter, Star, ShoppingBag, X,
   Plus, Minus, Trash2, ArrowUpDown, TrendingUp, MessageSquare,
-  AlertCircle, ChevronRight, Heart, ArrowRight, Server, Zap, Wifi
+  AlertCircle, ChevronRight, ArrowRight, Server, Zap, Wifi
 } from 'lucide-react';
 import { Product, CartItem } from '@/shared/types';
 import { cn } from '@/shared/lib/utils';
@@ -34,73 +36,6 @@ function getSortOptions(t: any) {
     { label: opts[2], value: 'price-desc' },
     { label: opts[3], value: 'rating' },
   ];
-}
-
-/* ── Carte produit réutilisable ──────────────────────────────── */
-function ProductCard({ product, wishlist, onToggleWishlist, onAddToCart }: {
-  product: Product;
-  wishlist: string[];
-  onToggleWishlist: (id: string) => void;
-  onAddToCart: (p: Product) => void;
-}) {
-  const { t } = useLang();
-  return (
-    <motion.div layout initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}
-      className="group relative isolate bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-all shadow-sm flex flex-col">
-      <div className="relative h-48 overflow-hidden">
-        <Image src={product.image} alt={product.name} fill
-          className="object-cover group-hover:scale-110 transition-transform duration-500"
-          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-          unoptimized={needsUnoptimized(product.image)} />
-        {(product.discount ?? 0) > 0 && (
-          <span className="absolute top-3 left-3 bg-[var(--accent)] text-white text-[10px] font-black px-2 py-1 rounded-full shadow">
-            -{product.discount ?? 0}%
-          </span>
-        )}
-        <button type="button" onClick={() => onToggleWishlist(product.id)}
-          aria-label={`${t.profile_page.my_wishlist} : ${product.name}`}
-          aria-pressed={wishlist.includes(product.id)}
-          className={cn("absolute z-20 top-3 right-3 w-9 h-9 rounded-full flex items-center justify-center transition-all shadow-lg",
-            wishlist.includes(product.id)
-              ? "bg-[var(--accent)] text-white"
-              : "bg-white/90 dark:bg-slate-800/90 text-slate-400 hover:text-[var(--accent)]")}>
-          <Heart className={cn("w-4 h-4", wishlist.includes(product.id) && "fill-current")} />
-        </button>
-      </div>
-      <div className="p-5 flex-1 flex flex-col">
-        <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)] mb-1">{product.category}</p>
-        <h3 className="font-bold text-slate-900 dark:text-white mb-2 group-hover:text-[var(--accent)] transition-colors">
-          <Link href={`/boutique/${product.id}`}
-            className="after:absolute after:inset-0 after:z-10 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[var(--accent)]">
-            {product.name}
-          </Link>
-        </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 line-clamp-2 flex-1">{product.description}</p>
-        <div className="flex items-center justify-between mt-auto">
-          <div className="flex items-baseline gap-2 flex-wrap">
-            {(product.discount ?? 0) > 0 ? (
-              <>
-                <p className="text-lg font-black text-[var(--accent)]">
-                  {Math.round(product.price * (1 - (product.discount ?? 0) / 100)).toLocaleString()}
-                  <span className="text-xs font-bold ml-1">FCFA</span>
-                </p>
-                <p className="text-xs text-slate-400 line-through">{product.price.toLocaleString()}</p>
-                <span className="text-[10px] font-black bg-[var(--accent)] text-white px-1.5 py-0.5 rounded-full">-{product.discount}%</span>
-              </>
-            ) : (
-              <p className="text-lg font-black text-[var(--accent)]">
-                {product.price.toLocaleString()} <span className="text-xs font-bold">FCFA</span>
-              </p>
-            )}
-          </div>
-          <button type="button" onClick={() => onAddToCart(product)}
-            className="relative z-20 flex items-center gap-1.5 bg-[var(--accent)] text-white px-4 py-2 rounded-2xl text-xs font-black uppercase tracking-widest hover:opacity-90 transition-all">
-            <Plus className="w-3.5 h-3.5" /> {t.boutique.add}
-          </button>
-        </div>
-      </div>
-    </motion.div>
-  );
 }
 
 export default function StoreModule() {
@@ -224,12 +159,12 @@ export default function StoreModule() {
     let result = dedupedProducts;
     if (searchQuery.trim()) result = fuse.search(searchQuery).map(r => r.item);
     result = result.filter(p =>
-      p.price >= minPrice && p.price <= maxPrice &&
+      getProductPrice(p) >= minPrice && getProductPrice(p) <= maxPrice &&
       (selectedCategory === 'Tous' || p.category === selectedCategory)
     );
     return [...result].sort((a, b) => {
-      if (sortBy === 'price-asc') return a.price - b.price;
-      if (sortBy === 'price-desc') return b.price - a.price;
+      if (sortBy === 'price-asc') return getProductPrice(a) - getProductPrice(b);
+      if (sortBy === 'price-desc') return getProductPrice(b) - getProductPrice(a);
       if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
       return (b.popularity || 0) - (a.popularity || 0);
     });
@@ -256,7 +191,7 @@ export default function StoreModule() {
     trackAddToCart({
       id: product.id,
       name: product.name,
-      price: product.price,
+      price: getProductPrice(product),
       quantity: 1,
       category: product.category,
     });
@@ -268,13 +203,18 @@ export default function StoreModule() {
     toastTimer.current = setTimeout(() => setToast(null), 3000);
   };
 
+  const orderProduct = (product: Product) => {
+    addToCart(product);
+    setIsCartOpen(true);
+  };
+
   const removeFromCart = (productId: string) => {
     const item = cart.find(i => i.id === productId);
     if (item) {
       trackRemoveFromCart({
         id: item.id,
         name: item.name,
-        price: item.price,
+        price: getProductPrice(item),
         category: item.category,
       });
       setToast({ name: item.name, type: 'remove' });
@@ -295,7 +235,8 @@ export default function StoreModule() {
   const handleCheckout = () => {
     if (cart.length === 0) return;
     requireAuth(async () => {
-      const itemsList = cart.map(i => `- ${i.name} (x${i.quantity}) : ${(i.price * i.quantity).toLocaleString()} FCFA`).join('\n');
+      const orderItems = cart.map(item => ({ ...item, price: getProductPrice(item), discount: 0 }));
+      const itemsList = orderItems.map(i => `- ${i.name} (x${i.quantity}) : ${(i.price * i.quantity).toLocaleString()} FCFA`).join('\n');
       const total = cartTotal.toLocaleString();
       const userName = profile?.full_name || 'Client';
       const message = `Bonjour GCFI, je suis ${userName}. Commande :\n\n${itemsList}\n\n*Total : ${total} FCFA*`;
@@ -305,7 +246,7 @@ export default function StoreModule() {
             customer_id: user.id,
             customer_email: user.email,
             total: cartTotal,
-            items: cart,
+            items: orderItems,
             status: 'En préparation'
           }]);
           if (!orderError) {
@@ -314,7 +255,7 @@ export default function StoreModule() {
         }
       } catch (err) { logError('StoreModule/checkout', err); }
       trackBeginCheckout({
-        items: cart.map(i => ({
+        items: orderItems.map(i => ({
           id: i.id,
           name: i.name,
           price: i.price,
@@ -338,7 +279,7 @@ export default function StoreModule() {
     });
   };
 
-  const cartTotal = cart.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  const cartTotal = cart.reduce((sum, i) => sum + getProductPrice(i) * i.quantity, 0);
   const cartCount = cart.reduce((sum, i) => sum + i.quantity, 0);
 
   return (
@@ -346,11 +287,11 @@ export default function StoreModule() {
 
       {/* ── Hero slideshow ── */}
       <div className="relative h-[50vh] min-h-[360px] overflow-hidden" {...heroCarousel.interactionProps}>
-        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
+
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
             initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
+            transition={{ duration: reduceMotion ? 0 : 1.15, ease: "easeInOut" }} className="absolute inset-0">
             <Image src={SLIDES[heroSlide].src} alt={SLIDES[heroSlide].tag}
               fill className="object-cover" sizes="100vw" priority
               unoptimized={SLIDES[heroSlide].src.startsWith('/')} />
@@ -361,12 +302,12 @@ export default function StoreModule() {
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
-              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
+              transition={{ duration: reduceMotion ? 0 : 0.55, ease: "easeInOut" }} className="flex flex-col items-center">
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[heroSlide].tag}
               </span>
-              <h1 className="text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
-                {SLIDES[heroSlide].title}
+              <h1 className="title-brush-on-black text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
+                <BrushedTitle title={SLIDES[heroSlide].title} />
               </h1>
               <p className="text-white/80 max-w-xl">{SLIDES[heroSlide].sub}</p>
             </motion.div>
@@ -383,14 +324,14 @@ export default function StoreModule() {
       <AnimatePresence>
         {showPromoBanner && promoProducts.length > 0 && (
           <motion.div
-            initial={{ opacity: 0, y: 60 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 60 }}
-            transition={{ type: 'spring', stiffness: 250, damping: 28 }}
-            className="fixed bottom-24 md:bottom-8 left-1/2 -translate-x-1/2 z-[90] w-[95vw] max-w-3xl"
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.2 }}
+            className="mx-4 mb-8 max-w-7xl sm:mx-6 lg:mx-8 xl:mx-auto"
           >
             <div className="bg-gradient-to-r from-[var(--accent)] to-slate-900 rounded-3xl shadow-2xl overflow-hidden">
-              <div className="flex items-center gap-4 p-4">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4">
                 {/* Images produits */}
                 <div className="hidden sm:flex gap-2 shrink-0">
                   {promoProducts.slice(0, 3).map(p => (
@@ -401,7 +342,7 @@ export default function StoreModule() {
                   ))}
                 </div>
                 {/* Texte */}
-                <div className="flex-1 min-w-0">
+                <div className="min-w-36 flex-1">
                   <p className="text-white font-black text-sm uppercase tracking-widest">
                     {t.boutique.promos_title}
                   </p>
@@ -411,13 +352,12 @@ export default function StoreModule() {
                 </div>
                 {/* CTA */}
                 <div className="flex items-center gap-2 shrink-0">
-                  <button
-                    onClick={() => { setShowPromoBanner(false); document.getElementById('promo-section')?.scrollIntoView({ behavior: 'smooth' }); }}
+                  <Link href={`/boutique/${promoProducts[0].id}`}
                     className="bg-white text-[var(--accent)] text-xs font-black uppercase tracking-widest px-4 py-2.5 rounded-2xl hover:bg-red-50 transition-colors whitespace-nowrap"
                   >
                     {t.boutique.promos_cta}
-                  </button>
-                  <button onClick={() => setShowPromoBanner(false)}
+                  </Link>
+                  <button type="button" aria-label={t.common.close} onClick={() => setShowPromoBanner(false)}
                     className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center text-white transition-colors">
                     <X className="w-4 h-4" />
                   </button>
@@ -430,7 +370,7 @@ export default function StoreModule() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
           <div>
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">{t.boutique.title}</h2>
+            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2"><BrushedTitle title={t.boutique.title} /></h2>
             <p className="text-slate-500 dark:text-slate-400">{t.boutique.subtitle}</p>
           </div>
           <div className="flex items-center gap-3">
@@ -468,7 +408,7 @@ export default function StoreModule() {
                     unoptimized={needsUnoptimized(s.image)} />
                   <div>
                     <p className="font-bold text-slate-900 dark:text-white">{s.name}</p>
-                    <p className="text-xs text-[var(--accent)] font-bold">{s.price.toLocaleString()} FCFA</p>
+                    <p className="text-xs text-[var(--accent)] font-bold">{getProductPrice(s).toLocaleString()} FCFA</p>
                   </div>
                 </button>
               ))}
@@ -530,8 +470,7 @@ export default function StoreModule() {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
             {filteredProducts.slice(0, visibleCount).map((product) => (
               <ProductCard key={product.id} product={product}
-                wishlist={wishlist} onToggleWishlist={toggleWishlist}
-                onAddToCart={addToCart} />
+                cart={{ saved: wishlist.includes(product.id), onToggleWishlist: () => toggleWishlist(product.id), onOrder: () => orderProduct(product) }} />
             ))}
           </div>
         ) : (
@@ -557,8 +496,7 @@ export default function StoreModule() {
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
                   {items.map((product) => (
                     <ProductCard key={product.id} product={product}
-                      wishlist={wishlist} onToggleWishlist={toggleWishlist}
-                      onAddToCart={addToCart} />
+                      cart={{ saved: wishlist.includes(product.id), onToggleWishlist: () => toggleWishlist(product.id), onOrder: () => orderProduct(product) }} />
                   ))}
                 </div>
               </div>
@@ -591,11 +529,15 @@ export default function StoreModule() {
                   </div>
                 ) : cart.map(item => (
                   <div key={item.id} className="flex items-center gap-4 p-3 bg-slate-50 dark:bg-slate-800 rounded-2xl">
-                    <Image src={item.image} alt={item.name} width={64} height={64} className="rounded-xl object-cover"
-                      unoptimized={needsUnoptimized(item.image)} />
+                    {item.image ? (
+                      <Image src={item.image} alt={item.name} width={64} height={64} className="rounded-xl object-cover"
+                        unoptimized={needsUnoptimized(item.image)} />
+                    ) : (
+                      <ShoppingBag aria-hidden="true" className="mx-4 size-8 shrink-0 text-slate-400" />
+                    )}
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-sm text-slate-900 dark:text-white truncate">{item.name}</p>
-                      <p className="text-[var(--accent)] font-black text-sm">{(item.price * item.quantity).toLocaleString()} FCFA</p>
+                      <p className="text-[var(--accent)] font-black text-sm">{(getProductPrice(item) * item.quantity).toLocaleString()} FCFA</p>
                     </div>
                     <div className="flex flex-col items-center gap-1">
                       <div className="flex items-center gap-1">

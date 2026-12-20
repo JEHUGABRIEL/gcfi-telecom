@@ -1,15 +1,16 @@
 'use client';
 
+import ContactCTA from '@/shared/components/ui/ContactCTA';
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
 import { motion } from 'motion/react';
 import {
   Target, Eye, Heart, Zap, Users, Award,
-  Network, Globe, ShieldCheck, Wifi, ChevronRight,
+  Network, Globe, ShieldCheck, Wifi,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useLang, type Translations } from '@/shared/context/LanguageContext';
-import { useContact } from '@/shared/context/ContactContext';
 
 /* ── Données statiques (icônes, couleurs — indépendants de la langue) ── */
 const VALUE_STYLES = [
@@ -55,7 +56,6 @@ const TEAM = [
 /* ── Composant ───────────────────────────────────────────────── */
 export default function AboutPage() {
   const { t } = useLang();
-  const { openContact } = useContact();
   return (
     <div className="min-h-screen bg-white dark:bg-slate-900 pt-20">
 
@@ -73,14 +73,8 @@ export default function AboutPage() {
             <span className="inline-block px-4 py-1.5 bg-[#C1272D]/10 text-[#C1272D] rounded-full text-xs font-black uppercase tracking-widest mb-6">
               {t.about_page.hero_tag}
             </span>
-            <h1 className="text-5xl md:text-7xl font-black text-slate-900 dark:text-white leading-tight mb-6">
-              {t.about_page.hero_title}{' '}
-              <span className="text-[#C1272D] relative">
-                GCFI
-                <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 200 8" fill="none">
-                  <path d="M0 6 Q100 0 200 6" stroke="#C1272D" strokeWidth="2.5" strokeLinecap="round" fill="none" opacity="0.4"/>
-                </svg>
-              </span>
+            <h1 className="title-brush-on-black text-5xl md:text-7xl font-black text-slate-900 dark:text-white leading-tight mb-6">
+              <BrushedTitle title={`${t.about_page.hero_title} GCFI`} highlight="GCFI" />
             </h1>
             <p className="text-xl text-slate-600 dark:text-slate-400 max-w-3xl mx-auto leading-relaxed">
               {t.about_page.hero_text}
@@ -114,7 +108,7 @@ export default function AboutPage() {
             <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mb-6">
               <Target className="w-7 h-7" />
             </div>
-            <h2 className="text-2xl font-black mb-4">{t.about_page.mission_title}</h2>
+            <h2 className="text-2xl font-black mb-4"><BrushedTitle title={t.about_page.mission_title} /></h2>
             <p className="text-white/80 leading-relaxed">{t.about_page.mission_text}</p>
           </motion.div>
 
@@ -125,7 +119,7 @@ export default function AboutPage() {
             <div className="w-14 h-14 bg-[#C1272D]/10 rounded-2xl flex items-center justify-center mb-6">
               <Eye className="w-7 h-7 text-[#C1272D]" />
             </div>
-            <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-4">{t.about_page.vision_title}</h2>
+            <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-4"><BrushedTitle title={t.about_page.vision_title} /></h2>
             <p className="text-slate-500 dark:text-slate-400 leading-relaxed">{t.about_page.vision_text}</p>
           </motion.div>
         </div>
@@ -139,7 +133,7 @@ export default function AboutPage() {
               viewport={{ once: true }}>
               <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] mb-3 block">{t.about_page.who_tag}</span>
               <h2 className="text-4xl font-black text-slate-900 dark:text-white mb-6 leading-tight">
-                {t.about_page.who_title}
+                <BrushedTitle title={t.about_page.who_title} />
               </h2>
               <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-6">{t.about_page.who_text1}</p>
               <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-8">{t.about_page.who_text2}</p>
@@ -173,7 +167,7 @@ export default function AboutPage() {
         <div className="max-w-3xl mx-auto">
           <div className="text-center mb-14">
             <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] mb-3 block">{t.about_page.timeline_tag}</span>
-            <h2 className="text-4xl font-black text-slate-900 dark:text-white">{t.about_page.timeline_title}</h2>
+            <h2 className="text-4xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.about_page.timeline_title} /></h2>
           </div>
 
           <div className="relative">
@@ -209,7 +203,7 @@ export default function AboutPage() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
             <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] mb-3 block">{t.about_page.values_tag}</span>
-            <h2 className="text-4xl font-black text-slate-900 dark:text-white">{t.about_page.values_title}</h2>
+            <h2 className="text-4xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.about_page.values_title} /></h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {(t.about_page.values as unknown as {title:string;text:string}[]).map((v: {title: string; text: string}, i: number) => {
@@ -236,7 +230,7 @@ export default function AboutPage() {
         <div className="max-w-5xl mx-auto">
           <div className="text-center mb-14">
             <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] mb-3 block">{t.about_page.team_tag}</span>
-            <h2 className="text-4xl font-black text-slate-900 dark:text-white">{t.about_page.team_title}</h2>
+            <h2 className="text-4xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.about_page.team_title} /></h2>
           </div>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {TEAM.map((member, i) => (
@@ -271,28 +265,10 @@ export default function AboutPage() {
       </section>
 
       {/* ── CTA ──────────────────────────────────────────────── */}
-      <section className="py-20 px-4">
-        <div className="max-w-3xl mx-auto">
-          <div className="bg-linear-to-br from-[#C1272D] to-[#8B0000] rounded-[2.5rem] p-12 text-white text-center relative overflow-hidden">
-            <div className="absolute inset-0 opacity-10">
-              <div className="absolute top-4 left-4 w-24 h-24 border-2 border-white rounded-full" />
-              <div className="absolute bottom-4 right-4 w-32 h-32 border-2 border-white rounded-full" />
-            </div>
-            <h2 className="text-3xl font-black mb-4 relative">{t.about_page.cta_title}</h2>
-            <p className="text-white/80 mb-8 relative max-w-xl mx-auto">{t.about_page.cta_text}</p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center relative">
-              <button onClick={openContact}
-                className="inline-flex items-center gap-2 bg-white text-[#C1272D] px-8 py-4 rounded-2xl font-black text-sm hover:bg-slate-100 transition-colors">
-                {t.about_page.cta_btn} <ChevronRight className="w-4 h-4" />
-              </button>
-              <Link href="/services"
-                className="inline-flex items-center gap-2 bg-white/20 text-white border border-white/30 px-8 py-4 rounded-2xl font-black text-sm hover:bg-white/30 transition-colors">
-                {t.about_page.cta_link}
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
+      <ContactCTA className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"
+        title={t.about_page.cta_title} description={t.about_page.cta_text}
+        label={t.about_page.cta_btn}
+        secondaryLink={{ href: "/services", label: t.about_page.cta_link }} />
     </div>
   );
 }

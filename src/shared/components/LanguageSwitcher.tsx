@@ -3,13 +3,14 @@
 import React from 'react';
 import { useLang, type Lang } from '@/shared/context/LanguageContext';
 import { Globe } from 'lucide-react';
+import { cn } from '@/shared/lib/utils';
 
 const LANGUAGES: { code: Lang; label: string; flag: string }[] = [
   { code: 'fr', label: 'FR', flag: '🇫🇷' },
   { code: 'en', label: 'EN', flag: '🇬🇧' },
 ];
 
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({ variant = 'header' }: { variant?: 'header' | 'footer' }) {
   const { lang, setLang } = useLang();
   const [isOpen, setIsOpen] = React.useState(false);
   const ref = React.useRef<HTMLDivElement>(null);
@@ -28,8 +29,10 @@ export default function LanguageSwitcher() {
     <div ref={ref} className="relative">
       <button
         onClick={() => setIsOpen(v => !v)}
-        className="flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-sm font-semibold text-slate-600 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
-        aria-label="Changer de langue"
+        className={cn('flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-sm font-semibold transition-colors',
+          variant === 'footer' ? 'text-slate-200 hover:bg-white/10' : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800')}
+        aria-label={lang === 'fr' ? 'Changer de langue' : 'Change language'}
+        aria-expanded={isOpen}
       >
         <Globe className="w-4 h-4" />
         <span>{current.flag}</span>
@@ -37,7 +40,8 @@ export default function LanguageSwitcher() {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 top-full mt-1 w-32 bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xl z-50 overflow-hidden">
+        <div className={cn('absolute z-50 w-32 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl dark:border-slate-700 dark:bg-slate-800',
+          variant === 'footer' ? 'bottom-full left-0 mb-1' : 'right-0 top-full mt-1')}>
           {LANGUAGES.map(l => (
             <button
               key={l.code}

@@ -6,12 +6,199 @@
   --font-sans: var(--font-inter, ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji');
 }
 
+.title-brush {
+  background-image: var(--title-brush-image, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 7 400 85' preserveAspectRatio='none'%3E%3Cpath fill='%23d71932' d='M0 76 9 61 4 54 16 48 11 40 22 35 17 29 35 22 75 19 113 12 157 15 194 6 241 10 270 3 309 9 342 5 368 12 399 8 392 20 399 28 389 39 397 44 382 52 391 62 370 69 346 74 310 72 266 81 217 79 178 86 133 81 95 91 49 86 20 94 26 84 5 88 11 80Z'/%3E%3C/svg%3E"));
+  background-position: left center;
+  background-repeat: no-repeat;
+  background-size: 100% 1.25em;
+  color: #fff;
+  padding-inline: 0.09em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+.title-brush-on-black {
+  --title-brush-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 7 400 85' preserveAspectRatio='none'%3E%3Cpath fill='%23000000' d='M0 76 9 61 4 54 16 48 11 40 22 35 17 29 35 22 75 19 113 12 157 15 194 6 241 10 270 3 309 9 342 5 368 12 399 8 392 20 399 28 389 39 397 44 382 52 391 62 370 69 346 74 310 72 266 81 217 79 178 86 133 81 95 91 49 86 20 94 26 84 5 88 11 80Z'/%3E%3C/svg%3E");
+}
+
+.product-card-info {
+  opacity: 0;
+}
+
+.product-card-control {
+  pointer-events: none;
+}
+
+.product-card:has(:focus-visible) .product-card-info {
+  opacity: 1;
+}
+
+.product-card:has(:focus-visible) .product-card-control {
+  pointer-events: auto;
+}
+
+.product-order-button {
+  background-color: var(--order-red);
+  color: #fff;
+}
+
+.product-order-button:hover {
+  background-color: #b91229;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .product-card {
+    transition: scale 620ms var(--content-ease), box-shadow 450ms var(--content-ease);
+  }
+
+  .product-card-info {
+    transition: opacity 480ms var(--content-ease);
+  }
+}
+
+@media (max-width: 767px), (hover: none), (pointer: coarse) {
+  .product-card[data-in-view="true"] .product-card-info {
+    opacity: 1;
+  }
+
+  .product-card[data-in-view="true"] .product-card-control {
+    pointer-events: auto;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (max-width: 767px),
+  (prefers-reduced-motion: no-preference) and (hover: none),
+  (prefers-reduced-motion: no-preference) and (pointer: coarse) {
+  .product-card:not([data-in-view="true"], :has(:focus-visible)) {
+    scale: 0.98;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+  .product-card:hover .product-card-info {
+    opacity: 1;
+  }
+
+  .product-card:hover .product-card-control {
+    pointer-events: auto;
+  }
+}
+
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .product-card:hover {
+    scale: 1.025;
+    z-index: 1;
+    box-shadow: 0 16px 32px -16px rgb(15 23 42 / 55%);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .loading-stripe {
+    animation: loading-stripe 2s ease-in-out infinite alternate;
+  }
+
+  .loading-skeleton {
+    animation: loading-skeleton 2s ease-in-out infinite alternate;
+  }
+
+  @keyframes loading-stripe {
+    from { transform: translateX(0); }
+    to { transform: translateX(150%); }
+  }
+
+  @keyframes loading-skeleton {
+    from { opacity: 0.68; }
+    to { opacity: 1; }
+  }
+
+  .training-card {
+    scale: 0.98;
+    transition: scale 620ms var(--content-ease), box-shadow 450ms var(--content-ease);
+  }
+
+  .training-card[data-in-view="true"],
+  .training-card:focus-within {
+    scale: 1;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .training-card:hover {
+    scale: 1.025;
+    box-shadow: 0 16px 32px -16px rgb(15 23 42 / 55%);
+    z-index: 1;
+  }
+}
+
+.achievement-cards {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.achievement-card {
+  flex: 0 0 100%;
+  min-width: 0;
+  min-height: 23rem;
+  scroll-snap-align: start;
+  transition: none;
+}
+
+@media (min-width: 768px) {
+  .achievement-card {
+    flex-basis: calc((100% - 1rem) / 2);
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) {
+  .achievement-cards {
+    scroll-snap-type: none;
+  }
+
+  .achievement-card {
+    flex: 1 0 0;
+    min-width: 8.5rem;
+    min-height: 25rem;
+  }
+
+  .achievement-card[data-active="true"] {
+    flex-grow: 3.5;
+    flex-basis: 18rem;
+  }
+
+  .achievement-card-details {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+
+  .achievement-card[data-active="true"] .achievement-card-details {
+    grid-template-rows: 1fr;
+    opacity: 1;
+  }
+}
+
+@media (min-width: 1024px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .achievement-card {
+    transition: flex-grow 720ms var(--content-ease),
+      flex-basis 720ms var(--content-ease);
+  }
+
+  .achievement-card-details {
+    transition: grid-template-rows 720ms var(--content-ease), opacity 420ms var(--content-ease);
+  }
+}
+
 /* ═══════════════════════════════════════════════════
    GCFI — Thème officiel (rouge / blanc / noir)
    Logo : rouge (#C1272D), blanc, noir
 ═══════════════════════════════════════════════════ */
 
 :root {
+  --content-ease: cubic-bezier(0.33, 0, 0.25, 1);
+  --order-red: #d71932;
   /* Couleur principale — rouge GCFI */
   --accent:        #C1272D;
   --accent-hover:  #9E1E24;

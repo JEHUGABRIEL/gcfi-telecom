@@ -1,5 +1,6 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
 import { useRouter } from 'next/navigation';
@@ -319,7 +320,7 @@ export default function AdminProfileModule() {
                   </span>
                 )}
               </div>
-              <h1 className="text-2xl font-black text-slate-900 dark:text-white truncate">{ap.admin_profile_title}</h1>
+              <h1 className="text-2xl font-black text-slate-900 dark:text-white truncate"><BrushedTitle title={ap.admin_profile_title} /></h1>
               <p className={cn('text-sm mt-1', muted)}>{ap.admin_profile_sub}</p>
             </div>
           </div>
@@ -344,7 +345,7 @@ export default function AdminProfileModule() {
           className={cn('mt-6', card)}
         >
           <h2 className={sectionTitle}>
-            <BadgeCheck className="w-4 h-4" /> {ap.admin_profile_identity}
+            <BadgeCheck className="w-4 h-4" /> <BrushedTitle title={ap.admin_profile_identity} />
           </h2>
 
           <label className="block text-[10px] font-black uppercase tracking-widest text-slate-400 dark:text-slate-500 mb-2">
@@ -386,7 +387,7 @@ export default function AdminProfileModule() {
           className={cn('mt-6', card)}
         >
           <h2 className={sectionTitle}>
-            <KeyRound className="w-4 h-4" /> {ap.admin_profile_security}
+            <KeyRound className="w-4 h-4" /> <BrushedTitle title={ap.admin_profile_security} />
           </h2>
 
           <div className={cn('flex flex-col sm:flex-row items-start justify-between gap-4 p-4', subCard)}>

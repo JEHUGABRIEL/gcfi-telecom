@@ -1,5 +1,6 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import Image from 'next/image';
@@ -543,7 +544,7 @@ const AdminModule = () => {
             const rest = words.slice(1).join(' ');
             return (
               <h1 className="text-3xl font-black text-slate-900 dark:text-white">
-                {first}{rest ? <> <span className="text-[#C1272D]">{rest}</span></> : null}
+                {first}{rest && <> <BrushedTitle title={rest} /></>}
               </h1>
             );
           })()}

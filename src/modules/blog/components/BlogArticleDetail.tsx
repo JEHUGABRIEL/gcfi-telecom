@@ -1,21 +1,22 @@
 'use client';
 
+import LoadingState from '@/shared/components/ui/LoadingState';
+import ContactCTA from '@/shared/components/ui/ContactCTA';
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, ArrowRight, Calendar, Clock, Tag, BookOpen } from 'lucide-react';
+import { ArrowLeft, Calendar, Clock, Tag, BookOpen } from 'lucide-react';
 import { useBlogPosts, type BlogPost } from '../services/blog.service';
 import { sanitizeHtml } from '@/shared/lib/sanitize';
 import { useLang } from '@/shared/context/LanguageContext';
-import { useContact } from '@/shared/context/ContactContext';
 
 export default function BlogArticleDetail({ initialPost }: { initialPost?: BlogPost }) {
   const params = useParams();
   const id = params.id as string;
   const router = useRouter();
   const { t, lang } = useLang();
-  const { openContact } = useContact();
   const { data: posts = [], isLoading } = useBlogPosts();
 
   // `initialPost` vient du serveur : il permet de rendre l'article dès la
@@ -28,11 +29,7 @@ export default function BlogArticleDetail({ initialPost }: { initialPost?: BlogP
   }, [isLoading, post, router]);
 
   if (!post) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white dark:bg-slate-900">
-        <div className="w-10 h-10 border-4 border-slate-100 border-t-[#C1272D] rounded-full animate-spin" />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   const dateLabel = new Date(post.created_at).toLocaleDateString(lang === 'en' ? 'en-US' : 'fr-FR', {
@@ -73,7 +70,7 @@ export default function BlogArticleDetail({ initialPost }: { initialPost?: BlogP
                 </span>
               )}
             </div>
-            <h1 className="text-3xl md:text-5xl font-black text-white leading-tight max-w-4xl">{post.title}</h1>
+            <h1 className="title-brush-on-black text-3xl md:text-5xl font-black text-white leading-tight max-w-4xl"><BrushedTitle title={post.title} /></h1>
             {post.author && <p className="mt-4 text-white/80 text-sm font-semibold">{post.author}</p>}
           </div>
         </div>
@@ -123,7 +120,7 @@ export default function BlogArticleDetail({ initialPost }: { initialPost?: BlogP
       {others.length > 0 && (
         <section className="py-16 px-4 sm:px-6 lg:px-8 bg-slate-50 dark:bg-slate-800/30 border-y border-slate-100 dark:border-slate-800">
           <div className="max-w-7xl mx-auto">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.25em] text-[#C1272D] mb-8">{t.home_page.read_also}</h2>
+            <h2 className="text-xs font-semibold uppercase tracking-[0.25em] text-[#C1272D] mb-8"><BrushedTitle title={t.home_page.read_also} /></h2>
             <div className="grid gap-6 md:grid-cols-3">
               {others.map(other => (
                 <Link key={other.id} href={`/blog/${other.id}`}
@@ -155,20 +152,9 @@ export default function BlogArticleDetail({ initialPost }: { initialPost?: BlogP
       )}
 
       {/* ── Discuter de votre projet ── */}
-      <section className="py-16 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-4xl mx-auto">
-          <div className="relative bg-white dark:bg-slate-800 rounded-[2.5rem] overflow-hidden px-8 py-14 md:px-12 text-center border border-slate-200 dark:border-slate-700 shadow-xl">
-            <div className="absolute -top-20 -right-20 w-64 h-64 bg-[#C1272D]/10 rounded-full blur-3xl pointer-events-none" />
-            <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-blue-600/5 rounded-full blur-3xl pointer-events-none" />
-            <h2 className="text-2xl md:text-4xl font-black text-slate-900 dark:text-white mb-4 relative leading-tight">{t.home_page.detail_cta_title}</h2>
-            <p className="text-slate-500 dark:text-slate-400 mb-8 relative max-w-xl mx-auto text-base md:text-lg">{t.home_page.detail_cta_text}</p>
-            <button onClick={openContact}
-              className="inline-flex items-center gap-2 bg-[#C1272D] text-white px-8 py-4 rounded-2xl font-black text-sm hover:bg-red-600 transition-all shadow-lg shadow-red-500/20">
-              {t.home_page.detail_cta_button} <ArrowRight className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-      </section>
+      <ContactCTA className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8"
+        title={t.home_page.detail_cta_title} description={t.home_page.detail_cta_text}
+        label={t.home_page.detail_cta_button} />
     </div>
   );
 }

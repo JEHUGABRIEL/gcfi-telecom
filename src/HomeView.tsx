@@ -1,27 +1,28 @@
 'use client';
 
+import ProductCard from '@/modules/store/components/ProductCard';
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
+import TrainingQuoteCTA from '@/modules/training/components/TrainingQuoteCTA';
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence, useInView } from 'motion/react';
-import CarouselControls from '@/shared/components/ui/CarouselControls';
+import AchievementCards from '@/modules/home/components/AchievementCards';
+import TrainingCard from '@/modules/training/components/TrainingCard';
 import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import { useReducedMotion } from '@/shared/hooks/useReducedMotion';
 import {
-  Star, Award, ChevronLeft, ChevronRight, Calendar,
+  Star, ChevronLeft, ChevronRight,
   ArrowRight, Network, Wifi, Globe, ShieldCheck, Zap, Radio,
   Target, Eye, Heart, Zap as ZapIcon, Users, CheckCircle,
-  GraduationCap, ShoppingBag, Phone, Play, Gift, PartyPopper
+  GraduationCap, Phone, Play, Gift, PartyPopper
 } from 'lucide-react';
 import { useTestimonials, useAchievements, usePartners, useTrainings, useProducts } from '@/shared/lib/queries';
 import { cn } from '@/shared/lib/utils';
 import { useLang, type Translations } from '@/shared/context/LanguageContext';
 import { useContact } from '@/shared/context/ContactContext';
 import type { Testimonial, Achievement, Partner, Course } from '@/shared/types';
-
-const needsUnoptimized = (src: string | undefined | null) =>
-  typeof src === 'string' && !src.includes('cloudinary') && !src.includes('unsplash');
 
 /* ── Fallback structure (non-translated parts) ──────────────── */
 const FALLBACK_TESTIMONIAL_BASE = [
@@ -124,7 +125,7 @@ function BirthdayConfetti({ heroSlide }: { heroSlide: number }) {
 }
 
 /* ── Section wrapper animée ─────────────────────────────────── */
-const HOME_EASE = [0.22, 1, 0.36, 1] as const;
+const HOME_EASE = [0.33, 0.0, 0.25, 1] as const;
 
 function FadeIn({ children, className, delay = 0 }: { children: React.ReactNode; className?: string; delay?: number }) {
   const ref    = React.useRef(null);
@@ -132,9 +133,9 @@ function FadeIn({ children, className, delay = 0 }: { children: React.ReactNode;
   const reduceMotion = useReducedMotion();
   return (
     <motion.div ref={ref}
-      initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
       animate={inView || reduceMotion ? { opacity: 1, y: 0 } : {}}
-      transition={{ duration: reduceMotion ? 0 : 0.42, delay: reduceMotion ? 0 : delay, ease: HOME_EASE }}
+      transition={{ duration: reduceMotion ? 0 : 0.56, delay: reduceMotion ? 0 : delay, ease: HOME_EASE }}
       className={className}
     >
       {children}
@@ -209,13 +210,13 @@ const TRAINING_PROMO_IMAGES = [
     alt: 'Formation pratique GCFI Telecom',
     copy: {
       fr: {
-        badge: 'Formation pratique',
         title: 'Apprenez en pratiquant avec les experts GCFI',
+        highlight: 'en pratiquant',
         text: 'Des ateliers concrets pour maîtriser les réseaux, les équipements et les outils télécoms.',
       },
       en: {
-        badge: 'Practical training',
         title: 'Learn by doing with GCFI experts',
+        highlight: 'by doing',
         text: 'Hands-on workshops to master networks, equipment, and telecom tools.',
       },
     },
@@ -225,13 +226,13 @@ const TRAINING_PROMO_IMAGES = [
     alt: 'Étudiants en formation pratique GCFI',
     copy: {
       fr: {
-        badge: 'Nouvelle rentrée',
         title: 'Rejoignez la prochaine rentrée des formations GCFI',
+        highlight: 'prochaine rentrée',
         text: 'Formez-vous dans un environnement professionnel, encadré par des formateurs de terrain.',
       },
       en: {
-        badge: 'New intake',
         title: 'Join the next GCFI training intake',
+        highlight: 'next GCFI training intake',
         text: 'Train in a professional environment guided by experienced field instructors.',
       },
     },
@@ -241,13 +242,13 @@ const TRAINING_PROMO_IMAGES = [
     alt: 'Formation technique GCFI Telecom',
     copy: {
       fr: {
-        badge: 'Compétences terrain',
         title: 'Transformez la théorie en compétences opérationnelles',
+        highlight: 'compétences opérationnelles',
         text: 'Progressez grâce à des exercices pratiques conçus pour les réalités du métier.',
       },
       en: {
-        badge: 'Field skills',
         title: 'Turn theory into practical skills',
+        highlight: 'practical skills',
         text: 'Build confidence through practical exercises designed for real-world work.',
       },
     },
@@ -257,13 +258,13 @@ const TRAINING_PROMO_IMAGES = [
     alt: 'Nouvelle rentrée des formations GCFI',
     copy: {
       fr: {
-        badge: 'GCFI Telecom',
         title: 'Bientôt, nous reprenons avec les formations pratiques',
+        highlight: 'formations pratiques',
         text: 'Préparez votre avenir dans les télécoms, les réseaux et la cybersécurité.',
       },
       en: {
-        badge: 'GCFI Telecom',
         title: 'Practical training programs are coming back soon',
+        highlight: 'Practical training',
         text: 'Prepare your future in telecoms, networking, and cybersecurity.',
       },
     },
@@ -274,9 +275,9 @@ const TRAINING_PROMO_IMAGES = [
 export default function HomeView() {
   const router = useRouter();
   const reduceMotion = useReducedMotion();
-  const imageTransition = { duration: reduceMotion ? 0 : 0.55, ease: HOME_EASE };
-  const contentTransition = { duration: reduceMotion ? 0 : 0.24, ease: HOME_EASE };
-  const sliderTransition = { duration: reduceMotion ? 0 : 0.42, ease: HOME_EASE };
+  const imageTransition = { duration: reduceMotion ? 0 : 0.82, ease: HOME_EASE };
+  const contentTransition = { duration: reduceMotion ? 0 : 0.42, ease: HOME_EASE };
+  const sliderTransition = { duration: reduceMotion ? 0 : 0.6, ease: HOME_EASE };
   const { openContact } = useContact();
   const { t, lang } = useLang();
   const fallbackTestimonials = React.useMemo(() => buildFallbackTestimonials(t), [t]);
@@ -288,14 +289,13 @@ export default function HomeView() {
   const { data: products     = [] }                   = useProducts(lang);
 
   const heroCarousel = useAutoCarousel(HERO_BASE.length);
-  const birthdayCarousel = useAutoCarousel(3, 4000);
+  const birthdayCarousel = useAutoCarousel(3, 7000);
   const trainingPromoCarousel = useAutoCarousel(TRAINING_PROMO_IMAGES.length);
-  const missionCarousel = useAutoCarousel(2, 3500);
+  const missionCarousel = useAutoCarousel(2, 7500);
   const { index: heroSlide } = heroCarousel;
   const { index: carouselIndex } = birthdayCarousel;
   const { index: trainingPromoIndex } = trainingPromoCarousel;
   const { index: mvIndex } = missionCarousel;
-  const achievementsSlider = useCardSlider(achievements.length);
   const testimonialsSlider = useCardSlider(testimonials.length);
 
   const VALUES = React.useMemo(() =>
@@ -307,8 +307,8 @@ export default function HomeView() {
   const HERO_IMAGES = React.useMemo(() =>
     HERO_BASE.map((base, i) => ({
       ...base,
-      tag: t.home_hero.slides[i].tag,
       title: t.home_hero.slides[i].title,
+      highlight: t.home_hero.slides[i].highlight,
       sub: t.home_hero.slides[i].sub,
       card: {
         ...base.card,
@@ -342,7 +342,7 @@ export default function HomeView() {
 
       {/* ══ 1. HERO ══════════════════════════════════════════════ */}
       <section className="relative min-h-[74vh] flex items-center pt-17 overflow-hidden" {...heroCarousel.interactionProps}>
-        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-30 sm:right-6" />
+
 
         {/* ── Slideshow background ── */}
         <div className="absolute inset-0">
@@ -381,29 +381,11 @@ export default function HomeView() {
             <div>
               <AnimatePresence mode="wait">
                 <motion.div key={heroSlide}
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
                   transition={contentTransition}>
 
-                  <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/15 backdrop-blur-sm text-white border border-white/20 rounded-full text-xs font-black uppercase tracking-widest mb-5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#C1272D]" />
-                    {HERO_IMAGES[heroSlide].tag}
-                  </span>
-
-                  <h1 className="text-4xl md:text-5xl xl:text-6xl font-black text-white leading-[1.08] tracking-tight mb-5">
-                    {HERO_IMAGES[heroSlide].title.includes('Centrafrique') ? (
-                      <>
-                        Connecter la{' '}
-                        <span className="relative">
-                          <span className="text-[#ff4d4d]">Centrafrique</span>
-                          <svg className="absolute -bottom-2 left-0 w-full" viewBox="0 0 300 10" fill="none" preserveAspectRatio="none">
-                            <path d="M0 8 Q75 2 150 6 Q225 10 300 4" stroke="#ff4d4d" strokeWidth="3" strokeLinecap="round" fill="none" opacity="0.7"/>
-                          </svg>
-                        </span>{' '}
-                        au monde numérique
-                      </>
-                    ) : (
-                      HERO_IMAGES[heroSlide].title
-                    )}
+                  <h1 className="title-brush-on-black text-4xl md:text-5xl xl:text-6xl font-black text-white leading-[1.08] tracking-tight mb-5">
+                    <BrushedTitle title={HERO_IMAGES[heroSlide].title} highlight={HERO_IMAGES[heroSlide].highlight} />
                   </h1>
 
                   <p className="text-base md:text-lg text-white/80 leading-relaxed mb-8 max-w-lg">
@@ -413,7 +395,7 @@ export default function HomeView() {
               </AnimatePresence>
 
               <motion.div
-                initial={reduceMotion ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={contentTransition}
+                initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={contentTransition}
                 className="flex flex-wrap gap-4"
               >
                 <button onClick={() => router.push('/services')}
@@ -432,7 +414,7 @@ export default function HomeView() {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={heroSlide}
-                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0 }}
                   transition={contentTransition}
@@ -460,7 +442,7 @@ export default function HomeView() {
       <section className="px-4 py-10 bg-slate-50 dark:bg-slate-800/30">
         <div className="max-w-7xl mx-auto">
           <div className="training-promo-carousel relative isolate h-[28rem] md:h-[36rem] overflow-hidden rounded-3xl bg-slate-950 shadow-2xl border border-slate-200 dark:border-slate-700" {...trainingPromoCarousel.interactionProps}>
-            <CarouselControls carousel={trainingPromoCarousel} pauseOnly className="absolute right-4 top-4 z-20" />
+
             <AnimatePresence mode="sync">
               <motion.div
                 key={trainingPromoIndex}
@@ -484,15 +466,18 @@ export default function HomeView() {
             </AnimatePresence>
 
             <div className="absolute inset-x-0 bottom-0 z-10 p-6 md:p-10">
-              <p className="mb-2 text-xs font-black uppercase tracking-[0.25em] text-white/70">
-                {trainingPromoCopy.badge}
-              </p>
-              <h2 className="max-w-2xl text-2xl md:text-4xl font-black leading-tight text-white drop-shadow-lg">
-                {trainingPromoCopy.title}
-              </h2>
-              <p className="mt-3 max-w-xl text-sm md:text-base leading-relaxed text-white/80">
-                {trainingPromoCopy.text}
-              </p>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={trainingPromoIndex}
+                  initial={reduceMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={contentTransition}>
+                  <h2 className="title-brush-on-black max-w-2xl text-2xl md:text-4xl font-black leading-tight text-white drop-shadow-lg">
+                    <BrushedTitle {...trainingPromoCopy} />
+                  </h2>
+                  <p className="mt-3 max-w-xl text-sm md:text-base leading-relaxed text-white/80">
+                    {trainingPromoCopy.text}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
               <button
                 onClick={openContact}
                 className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#C1272D] px-5 py-3 text-sm font-bold text-white transition-colors duration-200 hover:bg-red-700"
@@ -502,38 +487,6 @@ export default function HomeView() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => trainingPromoCarousel.step(-1)}
-              aria-label={t.home_page.training_promo_previous}
-              className="absolute left-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-slate-950/40 text-white backdrop-blur-sm transition-colors hover:bg-[#C1272D]"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => trainingPromoCarousel.step(1)}
-              aria-label={t.home_page.training_promo_next}
-              className="absolute right-4 top-1/2 z-20 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/30 bg-slate-950/40 text-white backdrop-blur-sm transition-colors hover:bg-[#C1272D]"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </button>
-
-            <div className="absolute bottom-5 right-6 z-20 flex gap-2 md:right-10">
-              {TRAINING_PROMO_IMAGES.map((image, index) => (
-                <button
-                  key={image.src}
-                  type="button"
-                  onClick={() => trainingPromoCarousel.goTo(index)}
-                  aria-label={`${t.home_page.training_promo_slide} ${index + 1}`}
-                  aria-current={index === trainingPromoIndex ? 'true' : undefined}
-                  className={cn(
-                    'h-2 rounded-full motion-safe:transition-[width,background-color] duration-200',
-                    index === trainingPromoIndex ? 'w-8 bg-white' : 'w-2 bg-white/50 hover:bg-white/80'
-                  )}
-                />
-              ))}
-            </div>
           </div>
         </div>
       </section>
@@ -543,9 +496,8 @@ export default function HomeView() {
         <div className="max-w-7xl mx-auto">
           <div className="grid lg:grid-cols-2 gap-20 items-center">
             <FadeIn>
-              <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-4">{t.home_page.section2_tag}</span>
               <h2 className="text-4xl font-black text-slate-900 dark:text-white mb-6 leading-tight">
-                {t.home_page.section2_title}
+                <BrushedTitle title={t.home_page.section2_title} highlight={t.home_page.section2_highlight} />
               </h2>
               <p className="text-slate-600 dark:text-slate-400 leading-relaxed mb-6">
                 {t.home_page.section2_text1}
@@ -574,7 +526,7 @@ export default function HomeView() {
               {/* Carte anniversaire */}
               <FadeIn>
                 <div className="relative h-[26rem] rounded-3xl overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-700 group" {...birthdayCarousel.interactionProps}>
-                  <CarouselControls carousel={birthdayCarousel} className="absolute right-4 top-4 z-20" />
+
                   {/* Images du carrousel */}
                   <AnimatePresence mode="sync">
                     <motion.div
@@ -608,17 +560,16 @@ export default function HomeView() {
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={`text-${carouselIndex}`}
-                        initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                        initial={reduceMotion ? false : { opacity: 0, y: 4 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={{ opacity: 0 }}
                         transition={contentTransition}
                       >
-                        <span className="inline-flex items-center gap-2 px-3 py-1.5 bg-gradient-to-r from-[#C1272D] to-[#2563B0] text-white text-xs font-bold rounded-full mb-3 shadow-lg">
-                          <PartyPopper className="w-3.5 h-3.5" />{' '}
-                          {(t.home_page.birthday_section.carousel_badges as unknown as string[])[carouselIndex]}
-                        </span>
-                        <h3 className="text-2xl md:text-3xl font-black text-white leading-tight max-w-lg drop-shadow-lg">
-                          {(t.home_page.birthday_section.carousel_titles as unknown as string[])[carouselIndex]}
+                        <h3 className="title-brush-on-black text-2xl md:text-3xl font-black text-white leading-tight max-w-lg drop-shadow-lg">
+                          <BrushedTitle
+                            title={t.home_page.birthday_section.carousel_titles[carouselIndex]}
+                            highlight={t.home_page.birthday_section.carousel_highlights[carouselIndex]}
+                          />
                         </h3>
                       </motion.div>
                     </AnimatePresence>
@@ -628,11 +579,11 @@ export default function HomeView() {
 
               {/* Carte Mission / Vision flottante, superposée à la carte anniversaire */}
               <div className="absolute -bottom-10 right-6 z-20 w-[72%] sm:w-64" {...missionCarousel.interactionProps}>
-                <CarouselControls carousel={missionCarousel} className="absolute right-3 top-3 z-10" />
+
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={mvIndex}
-                    initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                    initial={reduceMotion ? false : { opacity: 0, y: 4 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0 }}
                     transition={contentTransition}
@@ -655,8 +606,7 @@ export default function HomeView() {
       <section className="py-16 px-4 bg-slate-50 dark:bg-slate-800/30">
         <div className="max-w-7xl mx-auto">
           <FadeIn className="text-center mb-16">
-            <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-3">{t.home_page.section3_tag}</span>
-            <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">{t.home_page.section3_title}</h2>
+            <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.home_page.section3_title} highlight={t.home_page.section3_highlight} /></h2>
           </FadeIn>
 
           <div className="grid md:grid-cols-3 gap-6">
@@ -722,8 +672,7 @@ export default function HomeView() {
           <div className="max-w-7xl mx-auto">
             <FadeIn className="flex flex-wrap items-end justify-between gap-4 mb-10">
               <div>
-                <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-3">{t.home_page.products_tag}</span>
-                <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white">{t.home_page.products_title}</h2>
+                <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.home_page.products_title} highlight={t.home_page.products_highlight} /></h2>
               </div>
               <Link href="/boutique" className="flex items-center gap-2 text-sm font-bold text-[#C1272D] transition-colors duration-200 shrink-0">
                 {t.home_page.products_link} <ArrowRight className="w-4 h-4" />
@@ -733,46 +682,7 @@ export default function HomeView() {
             <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {featuredProducts.map((product, i) => (
                 <FadeIn key={product.id} delay={i * 0.035}>
-                  <div onClick={() => router.push(`/boutique/${product.id}`)}
-                    className="group bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-[background-color,border-color,box-shadow] duration-200 shadow-sm cursor-pointer h-full flex flex-col">
-                    <div className="relative h-44 overflow-hidden">
-                      <Image src={product.image} alt={product.name} fill
-                        className="object-cover motion-safe:group-hover:scale-[1.035] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out"
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        unoptimized={needsUnoptimized(product.image)} />
-                      {(product.discount ?? 0) > 0 && (
-                        <span className="absolute top-3 left-3 bg-[#C1272D] text-white text-[10px] font-black px-2 py-1 rounded-full shadow">
-                          -{product.discount}%
-                        </span>
-                      )}
-                    </div>
-                    <div className="p-5 flex-1 flex flex-col">
-                      <p className="text-[10px] font-black uppercase tracking-widest text-[#C1272D] mb-1">{product.category}</p>
-                      <h3 className="font-bold text-slate-900 dark:text-white mb-3 group-hover:text-[#C1272D] transition-colors line-clamp-2">{product.name}</h3>
-                      <div className="mt-auto flex items-baseline gap-2 flex-wrap">
-                        {(product.discount ?? 0) > 0 ? (
-                          <>
-                            <p className="text-lg font-black text-[#C1272D]">
-                              {Math.round(product.price * (1 - (product.discount ?? 0) / 100)).toLocaleString()}
-                              <span className="text-xs font-bold ml-1">FCFA</span>
-                            </p>
-                            <p className="text-xs text-slate-400 line-through">{product.price.toLocaleString()}</p>
-                          </>
-                        ) : (
-                          <p className="text-lg font-black text-[#C1272D]">
-                            {product.price.toLocaleString()} <span className="text-xs font-bold">FCFA</span>
-                          </p>
-                        )}
-                      </div>
-                      <button
-                        type="button"
-                        onClick={e => { e.stopPropagation(); router.push(`/boutique/${product.id}`); }}
-                        className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C1272D] px-4 py-3 text-xs font-black uppercase tracking-widest text-white transition-colors duration-200 hover:bg-red-700"
-                      >
-                        <ShoppingBag className="w-4 h-4" /> {t.home_page.products_order_cta}
-                      </button>
-                    </div>
-                  </div>
+                  <ProductCard product={product} />
                 </FadeIn>
               ))}
             </div>
@@ -785,8 +695,7 @@ export default function HomeView() {
         <div className="max-w-7xl mx-auto">
           <FadeIn className="flex items-end justify-between mb-12">
             <div>
-              <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-2">{t.home_page.section4_tag}</span>
-              <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{t.home_page.section4_title}</h2>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.home_page.section4_title} highlight={t.home_page.section4_highlight} /></h2>
             </div>
             <Link href="/services" className="hidden md:flex items-center gap-2 text-sm font-bold text-[#C1272D] transition-colors duration-200">
               {t.home_page.section4_link} <ArrowRight className="w-4 h-4" />
@@ -830,42 +739,20 @@ export default function HomeView() {
           <div className="max-w-7xl mx-auto">
             <FadeIn className="flex items-end justify-between mb-12">
               <div>
-                <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-2">{t.home_page.section5_tag}</span>
-                <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{t.home_page.section5_title}</h2>
+                <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.home_page.section5_title} highlight={t.home_page.section5_highlight} /></h2>
               </div>
               <Link href="/formation" className="hidden md:flex items-center gap-2 text-sm font-bold text-[#C1272D] transition-colors duration-200">
                 {t.home_page.section5_link} <ArrowRight className="w-4 h-4" />
               </Link>
             </FadeIn>
-            <div className="grid md:grid-cols-3 gap-6">
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {featuredTrainings.map((course: Course, i) => (
                 <FadeIn key={course.id} delay={i * 0.035}>
-                  <div onClick={() => router.push('/formation#courses')}
-                    className="bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-xl transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer group h-full flex flex-col">
-                    <div className="relative h-44 overflow-hidden">
-                      <Image src={course.image || 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&q=80&w=600'}
-                        alt={course.title} fill className="object-cover motion-safe:group-hover:scale-[1.035] motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out" sizes="33vw" />
-                      <div className="absolute inset-0 bg-linear-to-t from-black/60 to-transparent" />
-                      <span className="absolute bottom-3 left-3 bg-[#C1272D] text-white text-[10px] font-black px-2.5 py-1 rounded-full">
-                        {course.category || 'Télécom'}
-                      </span>
-                    </div>
-                    <div className="p-5">
-                      <h3 className="font-bold text-slate-900 dark:text-white mb-2 line-clamp-2">{course.title}</h3>
-                      <p className="text-xs text-slate-500 dark:text-slate-400 mb-4 line-clamp-2">{course.description}</p>
-                      <div className="flex items-center justify-between">
-                        <span className="text-lg font-black text-[#C1272D]">{course.price?.toLocaleString()} <span className="text-xs">FCFA</span></span>
-                        <span className="text-xs text-slate-400">{course.duration || '2 mois'}</span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={e => { e.stopPropagation(); router.push('/formation#courses'); }}
-                        className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#C1272D] px-4 py-3 text-xs font-black uppercase tracking-widest text-white transition-colors duration-200 hover:bg-red-700"
-                      >
-                        <GraduationCap className="w-4 h-4" /> {t.home_page.training_enroll_cta}
-                      </button>
-                    </div>
-                  </div>
+                  <TrainingCard
+                    course={course}
+                    placement="featured"
+                    action={{ href: '/formation#courses', label: t.home_page.training_enroll_cta }}
+                  />
                 </FadeIn>
               ))}
             </div>
@@ -876,81 +763,19 @@ export default function HomeView() {
       {/* ══ 7. RÉALISATIONS ═════════════════════════════════════ */}
       <section id="realisations" className="py-16 px-4 bg-slate-50 dark:bg-slate-800/30">
         <div className="max-w-7xl mx-auto">
-          <FadeIn className="flex items-end justify-between mb-12">
-            <div>
-              <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-2">{t.home_page.section6_tag}</span>
-              <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{t.home_page.section6_title}</h2>
-            </div>
-            {achievementsSlider.hasOverflow ? (
-              <div className="flex gap-2">
-                <button
-                  onClick={achievementsSlider.prev}
-                  className="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-[#C1272D] hover:border-[#C1272D] hover:text-white transition-colors duration-200"
-                  aria-label="Réalisations précédentes"
-                >
-                  <ChevronLeft className="w-5 h-5" />
-                </button>
-                <button
-                  onClick={achievementsSlider.next}
-                  className="w-10 h-10 rounded-full border border-slate-200 dark:border-slate-700 flex items-center justify-center hover:bg-[#C1272D] hover:border-[#C1272D] hover:text-white transition-colors duration-200"
-                  aria-label="Réalisations suivantes"
-                >
-                  <ChevronRight className="w-5 h-5" />
-                </button>
-              </div>
-            ) : (
-              <Award className="w-10 h-10 text-[#C1272D] opacity-20" />
-            )}
-          </FadeIn>
           <FadeIn>
-            <div ref={achievementsSlider.viewportRef} className="overflow-hidden -mx-3">
-              <motion.div
-                className="flex"
-                animate={{ x: achievementsSlider.viewportWidth ? -achievementsSlider.start * (achievementsSlider.viewportWidth / achievementsSlider.perView) : 0 }}
-                transition={sliderTransition}
-              >
-                {achievements.map(item => (
-                  <div key={item.id} className="w-full md:w-1/2 lg:w-1/3 shrink-0 px-3">
-                    <button
-                      type="button"
-                      onClick={() => router.push(`/realisations/${item.id}`)}
-                      aria-label={`${t.home_page.section6_view} — ${item.title}`}
-                      className="group relative isolate flex min-h-[23rem] h-full w-full flex-col justify-between gap-16 overflow-hidden rounded-2xl bg-slate-950 p-5 text-left text-white shadow-sm focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-white sm:p-6"
-                    >
-                      <Image src={item.image} alt={item.title} fill
-                        className="-z-20 object-cover motion-safe:transition-transform motion-safe:duration-500 motion-safe:ease-out motion-safe:group-hover:scale-[1.035]"
-                        sizes="(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw" />
-                      <div aria-hidden="true" className="absolute inset-0 -z-10 bg-linear-to-t from-slate-950 via-slate-950/85 via-50% to-transparent to-90%" />
-                      <span className="inline-flex self-end items-center gap-1.5 rounded-full border border-white/20 bg-slate-950/75 px-3 py-1.5 text-xs font-semibold backdrop-blur-sm">
-                        <Calendar aria-hidden="true" className="h-3.5 w-3.5" /> {item.year}
-                      </span>
-                      <div>
-                        <h3 className="text-xl font-bold leading-tight sm:text-2xl">{item.title}</h3>
-                        <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-slate-200">{item.description}</p>
-                        <span className="mt-4 inline-flex items-center gap-3 text-sm font-semibold">
-                          {t.home_page.section6_view}
-                          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/30 bg-slate-950/40 transition-colors group-hover:border-[#C1272D] group-hover:bg-[#C1272D] group-focus-visible:border-[#C1272D] group-focus-visible:bg-[#C1272D]">
-                            <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                          </span>
-                        </span>
-                      </div>
-                    </button>
-                  </div>
-                ))}
-              </motion.div>
-            </div>
+            <AchievementCards
+              items={achievements}
+              action={t.home_page.section6_view}
+
+
+              heading={
+                <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white">
+                  <BrushedTitle title={t.home_page.section6_title} highlight={t.home_page.section6_highlight} />
+                </h2>
+              }
+            />
           </FadeIn>
-          {achievementsSlider.hasOverflow && (
-            <div className="flex justify-center gap-2 mt-8">
-              {Array.from({ length: achievementsSlider.positionCount }).map((_, i) => (
-                <button key={i}
-                  onClick={() => achievementsSlider.setStart(i)}
-                  aria-label={`Aller à la réalisation ${i + 1}`}
-                  className={cn('h-2 rounded-full motion-safe:transition-[width,background-color] duration-200',
-                    i === achievementsSlider.start ? 'w-6 bg-[#C1272D]' : 'w-2 bg-slate-300 dark:bg-slate-700 hover:bg-slate-400 dark:hover:bg-slate-600')} />
-              ))}
-            </div>
-          )}
         </div>
       </section>
 
@@ -958,8 +783,7 @@ export default function HomeView() {
       <section className="py-14 px-4 bg-white dark:bg-slate-900">
         <div className="max-w-7xl mx-auto">
           <FadeIn className="text-center mb-14">
-            <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-3">{t.home_page.section7_tag}</span>
-            <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{t.home_page.section7_title}</h2>
+            <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.home_page.section7_title} highlight={t.home_page.section7_highlight} /></h2>
           </FadeIn>
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-5">
             {VALUES.map((v, i) => (
@@ -1002,8 +826,7 @@ export default function HomeView() {
         <div className="max-w-7xl mx-auto">
           <FadeIn className="flex items-end justify-between mb-12">
             <div>
-              <span className="text-xs font-black uppercase tracking-widest text-[#C1272D] block mb-2">{t.home_page.section10_tag}</span>
-              <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white">{t.home_page.section10_title}</h2>
+              <h2 className="text-3xl md:text-4xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.home_page.section10_title} highlight={t.home_page.section10_highlight} /></h2>
             </div>
             {testimonialsSlider.hasOverflow ? (
               <div className="flex gap-2">
@@ -1071,37 +894,9 @@ export default function HomeView() {
       </section>
 
       {/* ══ 11. CTA FINAL ═══════════════════════════════════════ */}
-      <section className="py-14 px-4 bg-slate-50 dark:bg-slate-800/30">
-        <div className="max-w-4xl mx-auto">
-          <FadeIn>
-            <div className="relative bg-white dark:bg-slate-800 rounded-[2.5rem] overflow-hidden px-10 py-16 text-center border border-slate-200 dark:border-slate-700 shadow-xl">
-              {/* Background deco */}
-              <div className="absolute -top-20 -right-20 w-64 h-64 bg-[#C1272D]/10 rounded-full blur-3xl pointer-events-none" />
-              <div className="absolute -bottom-20 -left-20 w-64 h-64 bg-blue-600/5 rounded-full blur-3xl pointer-events-none" />
-
-              <span className="inline-block px-4 py-1.5 bg-[#C1272D]/10 text-[#C1272D] rounded-full text-xs font-black uppercase tracking-widest mb-6 relative">
-                {t.home_page.section11_tag}
-              </span>
-              <h2 className="text-4xl md:text-5xl font-black text-slate-900 dark:text-white mb-5 relative leading-tight">
-                {t.home_page.section11_title}
-              </h2>
-              <p className="text-slate-500 dark:text-slate-400 mb-10 relative max-w-lg mx-auto text-lg">
-                {t.home_page.section11_text}
-              </p>
-              <div className="flex flex-col sm:flex-row gap-4 justify-center relative">
-                <button onClick={openContact}
-                  className="flex items-center justify-center gap-2 bg-[#C1272D] text-white px-8 py-4 rounded-2xl font-black text-sm hover:bg-red-600 transition-colors duration-200 shadow-lg shadow-red-500/20">
-                  <Phone className="w-4 h-4" /> {t.home_page.section11_cta1}
-                </button>
-                <button onClick={() => router.push('/services')}
-                  className="flex items-center justify-center gap-2 bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-white border border-slate-200 dark:border-white/20 px-8 py-4 rounded-2xl font-black text-sm hover:bg-slate-200 dark:hover:bg-white/20 transition-colors duration-200">
-                  {t.home_page.section11_cta2} <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-          </FadeIn>
-        </div>
-      </section>
+      <div className="bg-slate-50 px-4 py-14 dark:bg-slate-800/30">
+        <TrainingQuoteCTA className="mx-auto max-w-7xl" />
+      </div>
 
     </div>
   );

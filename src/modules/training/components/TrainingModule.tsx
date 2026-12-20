@@ -1,17 +1,18 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
+import TrainingQuoteCTA from '@/modules/training/components/TrainingQuoteCTA';
 import React from 'react';
 import Image from 'next/image';
+import TrainingCard from './TrainingCard';
 import { motion, AnimatePresence } from 'motion/react';
-import CarouselControls from '@/shared/components/ui/CarouselControls';
 import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
-import { GraduationCap, Clock, ChevronRight, X, CheckCircle, Info, Search, Filter, ArrowUpDown, ArrowRight } from 'lucide-react';
+import { GraduationCap, X, CheckCircle, Search, Filter, ArrowUpDown, ArrowRight } from 'lucide-react';
 import Fuse from 'fuse.js';
 import { Course } from '@/shared/types';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/shared/context/AuthContext';
 import { useTrainings } from '@/shared/lib/queries';
-import { useRouter } from 'next/navigation';
 import { useContact } from '@/shared/context/ContactContext';
 import { useLang } from '@/shared/context/LanguageContext';
 import CatalogStatus from '@/shared/components/ui/CatalogStatus';
@@ -42,7 +43,6 @@ const sortOptions = [
 
 export default function TrainingModule() {
   const { t, lang } = useLang();
-  const router = useRouter();
   const { openContact: onContactOpen } = useContact();
   const { user, profile, requireAuth } = useAuth();
 
@@ -112,11 +112,11 @@ export default function TrainingModule() {
 
       {/* ── Hero slideshow ── */}
       <div className="relative h-[52vh] min-h-[380px] overflow-hidden" {...heroCarousel.interactionProps}>
-        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
+
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
             initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
+            transition={{ duration: reduceMotion ? 0 : 1.15, ease: "easeInOut" }} className="absolute inset-0">
             <Image src={SLIDES[heroSlide].src} alt={SLIDES[heroSlide].tag}
               fill className="object-cover" sizes="100vw" priority />
           </motion.div>
@@ -126,12 +126,12 @@ export default function TrainingModule() {
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
-              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
+              transition={{ duration: reduceMotion ? 0 : 0.55, ease: "easeInOut" }} className="flex flex-col items-center">
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[heroSlide].tag}
               </span>
-              <h1 className="text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
-                {SLIDES[heroSlide].title}
+              <h1 className="title-brush-on-black text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
+                <BrushedTitle title={SLIDES[heroSlide].title} />
               </h1>
               <p className="text-white/80 max-w-xl">{SLIDES[heroSlide].sub}</p>
             </motion.div>
@@ -153,7 +153,7 @@ export default function TrainingModule() {
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-12">
           <div>
-            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2">{t.formation.title}</h2>
+            <h2 className="text-3xl font-bold text-slate-900 dark:text-white mb-2"><BrushedTitle title={t.formation.title} /></h2>
             <p className="text-slate-500 dark:text-slate-400">{t.formation.subtitle}</p>
           </div>
           <button onClick={() => setIsFilterOpen(v => !v)}
@@ -247,78 +247,26 @@ export default function TrainingModule() {
             }
           </div>
         ) : (
-          <div className="grid md:grid-cols-3 gap-8">
+          <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
             <AnimatePresence mode="popLayout">
               {filteredCourses.map((course) => (
-                <motion.div key={course.id} layout initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.9 }}
-                  className="group bg-white dark:bg-slate-800 rounded-3xl overflow-hidden border border-slate-100 dark:border-slate-700 hover:shadow-2xl transition-all shadow-sm flex flex-col">
-                  <div className="h-48 overflow-hidden relative">
-                    <Image src={course.image} alt={course.title} fill className="object-cover group-hover:scale-110 transition-transform duration-500" sizes="(max-width: 640px) 100vw, 50vw" />
-                    <div className="absolute top-4 left-4">
-                      <span className="px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-[#C1272D] text-white">{course.category}</span>
-                    </div>
-                    {(course.discount ?? 0) > 0 && (
-                      <span className="absolute top-4 right-4 bg-amber-400 text-white text-[10px] font-black px-2 py-1 rounded-full shadow">
-                        -{course.discount}%
-                      </span>
-                    )}
-                  </div>
-                  <div className="p-8 flex-1 flex flex-col">
-                    <div className="flex items-center text-slate-500 dark:text-slate-400 text-sm mb-4">
-                      <Clock className="w-4 h-4 mr-2" />{course.duration}
-                    </div>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2 group-hover:text-[#C1272D] transition-colors">{course.title}</h3>
-                    <div className="flex flex-wrap gap-2 mb-4">
-                      {course.tags?.map(tag => (
-                        <button key={tag} onClick={e => { e.stopPropagation(); setSelectedTag(tag); }}
-                          className="text-[10px] font-black uppercase tracking-widest text-slate-400 hover:text-[#C1272D] transition-colors">
-                          #{tag}
-                        </button>
-                      ))}
-                    </div>
-                    <p className="text-slate-600 dark:text-slate-400 text-sm mb-6 line-clamp-2 italic flex-1">{course.description}</p>
-                    <div className="flex items-center justify-between pt-6 border-t border-slate-200 dark:border-slate-700 mt-auto">
-                      <button onClick={() => router.push(`/formation/${course.id}`)}
-                        className="text-xs font-black uppercase tracking-widest text-slate-400 hover:text-[#C1272D] transition-colors flex items-center gap-1">
-                        <Info className="w-3 h-3" /> {t.formation_page.details_btn}
-                      </button>
-                      {(course.discount ?? 0) > 0 ? (
-                        <div className="flex items-baseline gap-2 flex-wrap">
-                          <span className="text-lg font-bold text-[#C1272D]">
-                            {Math.round(course.price * (1 - (course.discount ?? 0) / 100)).toLocaleString()} FCFA
-                          </span>
-                          <span className="text-sm text-slate-400 line-through">{course.price.toLocaleString()}</span>
-                        </div>
-                      ) : (
-                        <span className="text-lg font-bold text-[#C1272D]">{course.price.toLocaleString()} FCFA</span>
-                      )}
-                    </div>
-                    <div className="mt-4">
-                      <button onClick={() => handleEnroll(course)}
-                        className="w-full bg-slate-50 dark:bg-slate-900/50 text-slate-900 dark:text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center hover:bg-[#C1272D] hover:text-white transition-all group">
-                        {t.formation_page.enroll_btn} <ChevronRight className="ml-1 w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                      </button>
-                    </div>
-                  </div>
+                <motion.div key={course.id} layout={!reduceMotion} initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={reduceMotion ? { duration: 0 } : undefined}
+                  className="min-w-0">
+                  <TrainingCard
+                    course={course}
+                    placement="catalog"
+                    action={{ href: `/formation/${course.id}`, label: t.formation_page.details_btn }}
+                    enrollment={{ label: t.formation_page.enroll_btn, onClick: () => handleEnroll(course) }}
+                    selectedTag={selectedTag}
+                    onTagFilter={setSelectedTag}
+                  />
                 </motion.div>
               ))}
             </AnimatePresence>
           </div>
         )}
 
-        <div className="mt-20 bg-[#C1272D] rounded-[2rem] p-12 text-white relative overflow-hidden shadow-xl shadow-blue-500/20">
-          <div className="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
-            <div className="max-w-xl">
-              <h3 className="text-3xl font-bold mb-4">{t.formation_page.cta_title}</h3>
-              <p className="text-red-100 opacity-80">{t.formation_page.cta_text}</p>
-            </div>
-            <button onClick={onContactOpen} className="bg-white text-[#C1272D] px-8 py-4 rounded-full font-bold hover:bg-red-50 transition-colors whitespace-nowrap">
-              {t.formation_page.cta_btn}
-            </button>
-          </div>
-          <div className="absolute -right-20 -top-20 w-64 h-64 bg-white/5 rounded-full" />
-          <div className="absolute -left-20 -bottom-20 w-64 h-64 bg-white/5 rounded-full" />
-        </div>
+        <TrainingQuoteCTA className="mt-20" />
       </div>
     </section>
     </div>

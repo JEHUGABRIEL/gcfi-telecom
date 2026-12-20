@@ -1,7 +1,10 @@
 'use client';
 
+import LoadingState from '@/shared/components/ui/LoadingState';
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
+import TrainingCard from './TrainingCard';
 import { useParams, useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
 import { ArrowLeft, Clock, Tag, GraduationCap, CheckCircle2, Phone, Share2, Users, Award, ArrowRight } from 'lucide-react';
@@ -59,11 +62,7 @@ export default function CourseDetail({ initialCourse }: { initialCourse?: Course
   };
 
   if (isLoading && !course) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="w-10 h-10 border-4 border-slate-100 border-t-[#C1272D] rounded-full animate-spin" />
-      </div>
-    );
+    return <LoadingState />;
   }
 
   if (!course) return null;
@@ -119,8 +118,8 @@ export default function CourseDetail({ initialCourse }: { initialCourse?: Course
               </div>
 
               {/* Titre */}
-              <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-4 leading-tight">
-                {course.title}
+              <h1 className="title-brush-on-black text-3xl font-black text-slate-900 dark:text-white mb-4 leading-tight">
+                <BrushedTitle title={course.title} />
               </h1>
 
               {/* Méta */}
@@ -143,7 +142,7 @@ export default function CourseDetail({ initialCourse }: { initialCourse?: Course
 
               {/* Description */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 p-8 mb-8">
-                <h2 className="text-lg font-black text-slate-900 dark:text-white mb-4">{t.course_detail.description}</h2>
+                <h2 className="text-lg font-black text-slate-900 dark:text-white mb-4"><BrushedTitle title={t.course_detail.description} /></h2>
                 <p className="text-slate-600 dark:text-slate-400 leading-relaxed text-base">
                   {course.description}
                 </p>
@@ -151,7 +150,7 @@ export default function CourseDetail({ initialCourse }: { initialCourse?: Course
 
               {/* Ce qui est inclus */}
               <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-100 dark:border-slate-800 p-8 mb-8">
-                <h2 className="text-lg font-black text-slate-900 dark:text-white mb-6">{t.course_detail.what_included}</h2>
+                <h2 className="text-lg font-black text-slate-900 dark:text-white mb-6"><BrushedTitle title={t.course_detail.what_included} /></h2>
                 <div className="space-y-3">
                   {inclus.map(item => (
                     <div key={item} className="flex items-center gap-3">
@@ -237,29 +236,20 @@ export default function CourseDetail({ initialCourse }: { initialCourse?: Course
             <div className="flex items-end justify-between gap-4 mb-6">
               <div>
                 <p className="text-xs font-black uppercase tracking-widest text-[#C1272D] mb-2">{t.course_detail.discover_also_tag}</p>
-                <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white">{t.course_detail.discover_also_title}</h2>
+                <h2 className="text-2xl md:text-3xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.course_detail.discover_also_title} /></h2>
               </div>
               <button onClick={() => router.push('/formation')} className="hidden sm:flex items-center gap-2 text-sm font-bold text-[#C1272D]">
                 {t.course_detail.discover_also_link} <ArrowRight className="w-4 h-4" />
               </button>
             </div>
-            <div className="grid md:grid-cols-3 gap-5">
+            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
               {similarCourses.map((candidate: Course) => (
-                <button
+                <TrainingCard
                   key={candidate.id}
-                  type="button"
-                  onClick={() => router.push(`/formation/${candidate.id}`)}
-                  className="group text-left bg-white dark:bg-slate-900 rounded-2xl overflow-hidden border border-slate-100 dark:border-slate-800 hover:shadow-xl transition-all"
-                >
-                  <div className="relative h-36 overflow-hidden">
-                    <Image src={candidate.image} alt={candidate.title} fill className="object-cover group-hover:scale-105 transition-transform" sizes="(max-width: 768px) 100vw, 33vw" />
-                  </div>
-                  <div className="p-4">
-                    <p className="text-[10px] font-black uppercase tracking-widest text-[#C1272D] mb-1">{candidate.category}</p>
-                    <h3 className="font-bold text-sm text-slate-900 dark:text-white line-clamp-2">{candidate.title}</h3>
-                    <p className="mt-2 text-sm font-black text-[#C1272D]">{candidate.price.toLocaleString()} FCFA</p>
-                  </div>
-                </button>
+                  course={candidate}
+                  placement="similar"
+                  action={{ href: `/formation/${candidate.id}`, label: t.formation_page.details_btn }}
+                />
               ))}
             </div>
           </section>

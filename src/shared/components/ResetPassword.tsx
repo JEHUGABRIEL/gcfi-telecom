@@ -1,5 +1,6 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React, { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'motion/react';
@@ -142,7 +143,7 @@ export default function ResetPassword() {
               <div className="w-14 h-14 bg-red-50 rounded-2xl flex items-center justify-center mx-auto mb-4">
                 <Shield className="w-7 h-7 text-red-500" />
               </div>
-              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">{c.reset_pwd_invalid_title}</h2>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2"><BrushedTitle title={c.reset_pwd_invalid_title} /></h2>
               <p className="text-sm text-slate-500 mb-6">{c.reset_pwd_invalid_text}</p>
               <button onClick={() => router.push('/')}
                 className="w-full py-3.5 bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-white rounded-2xl font-bold text-sm transition-colors">
@@ -158,7 +159,7 @@ export default function ResetPassword() {
                 <div className="w-14 h-14 bg-[color-mix(in_srgb,var(--accent)_8%,white)] dark:bg-[color-mix(in_srgb,var(--accent)_15%,transparent)] rounded-2xl flex items-center justify-center mx-auto mb-4">
                   <Lock className="w-7 h-7 text-[var(--accent)]" />
                 </div>
-                <h2 className="text-2xl font-black text-slate-900 dark:text-white">{c.reset_pwd_form_title}</h2>
+                <h2 className="text-2xl font-black text-slate-900 dark:text-white"><BrushedTitle title={c.reset_pwd_form_title} /></h2>
                 <p className="text-xs text-slate-500 mt-1.5">{c.reset_pwd_form_subtitle}</p>
               </div>
 
@@ -208,7 +209,7 @@ export default function ResetPassword() {
               >
                 <CheckCircle className="w-7 h-7 text-green-500" />
               </motion.div>
-              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2">{c.reset_pwd_success_title}</h2>
+              <h2 className="text-xl font-black text-slate-900 dark:text-white mb-2"><BrushedTitle title={c.reset_pwd_success_title} /></h2>
               <p className="text-sm text-slate-500">
                 {destination === '/admin' ? c.reset_pwd_success_text_admin : c.reset_pwd_success_text}
               </p>

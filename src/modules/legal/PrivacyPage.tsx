@@ -1,5 +1,6 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import { motion } from 'motion/react';
 import { Shield, Database, Lock, Mail, Eye, Trash2, FileText, Phone } from 'lucide-react';
@@ -11,25 +12,27 @@ const COMPANY_NAME = 'GCFI Centrafrique';
 const COMPANY_ADDRESS = 'Bangui, République Centrafricaine';
 
 interface SectionProps {
+  id?: string;
   icon: React.ElementType;
   title: string;
   children: React.ReactNode;
 }
 
-function Section({ icon: Icon, title, children }: SectionProps) {
+function Section({ id, icon: Icon, title, children }: SectionProps) {
   return (
     <motion.section
+      id={id}
       initial={{ opacity: 0, y: 16 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true }}
       transition={{ duration: 0.4 }}
-      className="bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-100 dark:border-slate-700 shadow-sm"
+      className="scroll-mt-24 bg-white dark:bg-slate-800 rounded-3xl p-8 border border-slate-100 dark:border-slate-700 shadow-sm"
     >
       <div className="flex items-center gap-4 mb-6">
         <div className="w-12 h-12 bg-[var(--accent-light)] rounded-2xl flex items-center justify-center shrink-0">
           <Icon className="w-6 h-6 text-[var(--accent)]" />
         </div>
-        <h2 className="text-xl font-black text-slate-900 dark:text-white">{title}</h2>
+        <h2 className="text-xl font-black text-slate-900 dark:text-white"><BrushedTitle title={title} /></h2>
       </div>
       <div className="space-y-4 text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
         {children}
@@ -67,8 +70,8 @@ export default function PrivacyPage() {
                 <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)]">
                   {t.privacy_page.hero_badge}
                 </p>
-                <h1 className="text-3xl font-black text-slate-900 dark:text-white">
-                  {t.privacy_page.hero_title}
+                <h1 className="title-brush-on-black text-3xl font-black text-slate-900 dark:text-white">
+                  <BrushedTitle title={t.privacy_page.hero_title} />
                 </h1>
               </div>
             </div>
@@ -176,7 +179,7 @@ export default function PrivacyPage() {
         </Section>
 
         {/* 5. Cookies */}
-        <Section icon={Database} title={t.privacy_page.section5_title}>
+        <Section id="5-cookies-et-technologies-similaires" icon={Database} title={t.privacy_page.section5_title}>
           <p>{t.privacy_page.section5_intro}</p>
           <div className="overflow-x-auto mt-2">
             <table className="w-full text-xs border-collapse">

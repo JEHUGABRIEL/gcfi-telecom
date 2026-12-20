@@ -1,5 +1,6 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
 import { User, LogOut, LogIn, Settings, Shield, CreditCard, Package, Mail, Lock, UserPlus, Heart, Clock, Truck, CheckCircle2, ChevronRight, ShoppingBag, AlertCircle, RefreshCw } from 'lucide-react';
@@ -189,7 +190,7 @@ export default function ProfileModule() {
               {authMode === 'login' ? <LogIn className="w-10 h-10 text-[var(--accent)]" /> : <UserPlus className="w-10 h-10 text-[var(--accent)]" />}
             </div>
             <h2 className="text-3xl font-black text-slate-900 dark:text-white mb-2">
-              {authMode === 'login' ? t.profile_page.welcome_title : t.profile_page.signup_title}
+              <BrushedTitle title={authMode === 'login' ? t.profile_page.welcome_title : t.profile_page.signup_title} />
             </h2>
             <p className="text-sm text-slate-500 dark:text-slate-400">
               {authMode === 'login' ? t.profile_page.welcome_sub : t.profile_page.signup_sub}
@@ -297,7 +298,7 @@ export default function ProfileModule() {
               <div className="w-24 h-24 rounded-full overflow-hidden mx-auto mb-4 border-4 border-[var(--accent)]/10 bg-slate-100 relative">
                 <Image src={profile?.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(profile?.full_name || user?.email || 'U')}&background=C1272D&color=fff`} alt={profile?.full_name || ''} fill className="object-cover" sizes="96px" />
               </div>
-              <h2 className="text-xl font-bold text-slate-900 dark:text-white">{profile?.full_name || user.email?.split('@')[0]}</h2>
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white"><BrushedTitle title={profile?.full_name || user.email?.split('@')[0] || ''} /></h2>
               <p className="text-sm text-slate-500 dark:text-slate-400">{user.email}</p>
             </div>
 

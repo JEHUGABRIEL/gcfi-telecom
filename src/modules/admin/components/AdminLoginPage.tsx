@@ -1,5 +1,6 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React, { useState } from 'react';
 import { ShieldCheck, Mail, Lock, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { supabase } from '@/shared/lib/supabase';
@@ -132,7 +133,7 @@ export default function AdminLoginPage() {
             <div className="w-16 h-16 bg-[color-mix(in_srgb,var(--accent)_10%,white)] rounded-2xl flex items-center justify-center mx-auto mb-4">
               <ShieldCheck className="w-8 h-8 text-[var(--accent)]" />
             </div>
-            <h1 className="text-2xl font-black text-slate-900 dark:text-white">{t.admin_login.title}</h1>
+            <h1 className="text-2xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.admin_login.title} /></h1>
             <p className="text-sm text-slate-500 mt-1">{t.admin_login.subtitle}</p>
           </div>
 

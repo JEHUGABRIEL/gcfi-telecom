@@ -1,10 +1,10 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'motion/react';
-import CarouselControls from '@/shared/components/ui/CarouselControls';
 import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import { Calendar, Clock, ArrowRight, BookOpen, Search, Sparkles, X } from 'lucide-react';
 import { cn } from '@/shared/lib/utils';
@@ -123,11 +123,11 @@ export default function BlogPage() {
 
       {/* ── Hero slideshow ── */}
       <div className="relative h-[56vh] min-h-[420px] overflow-hidden" {...heroCarousel.interactionProps}>
-        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
+
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
             initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
+            transition={{ duration: reduceMotion ? 0 : 1.15, ease: "easeInOut" }} className="absolute inset-0">
             <Image src={SLIDES[heroSlide].src} alt={SLIDES[heroSlide].tag} fill className="object-cover" sizes="100vw" priority />
           </motion.div>
         </AnimatePresence>
@@ -137,12 +137,12 @@ export default function BlogPage() {
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
-              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
+              transition={{ duration: reduceMotion ? 0 : 0.55, ease: "easeInOut" }} className="flex flex-col items-center">
               <span className="inline-flex items-center gap-2 px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 <BookOpen className="w-3.5 h-3.5" /> {SLIDES[heroSlide].tag}
               </span>
-              <h1 className="text-4xl md:text-6xl font-black text-white mb-4 leading-tight max-w-3xl">
-                {SLIDES[heroSlide].title}
+              <h1 className="title-brush-on-black text-4xl md:text-6xl font-black text-white mb-4 leading-tight max-w-3xl">
+                <BrushedTitle title={SLIDES[heroSlide].title} />
               </h1>
               <p className="text-white/80 text-lg max-w-xl">{SLIDES[heroSlide].sub}</p>
             </motion.div>
@@ -205,7 +205,7 @@ export default function BlogPage() {
             {/* ── Grille des autres articles ───────────────────── */}
             {rest.length > 0 && (
               <>
-                <h2 className="text-xl font-black text-slate-900 dark:text-white mb-6">{t.blog.latest_articles}</h2>
+                <h2 className="text-xl font-black text-slate-900 dark:text-white mb-6"><BrushedTitle title={t.blog.latest_articles} /></h2>
                 <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
                   {rest.map((post, i) => (
                     <motion.article key={post.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}

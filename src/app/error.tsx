@@ -1,5 +1,6 @@
 'use client';
 
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import { AlertTriangle, RefreshCw, Home } from 'lucide-react';
 import { useLang } from '@/shared/context/LanguageContext';
@@ -19,7 +20,7 @@ export default function GlobalError({
           <AlertTriangle className="w-10 h-10 text-[#C1272D]" />
         </div>
         <h2 className="text-2xl font-black text-slate-900 dark:text-white mb-3">
-          {t.common.error_title}
+          <BrushedTitle title={t.common.error_title} />
         </h2>
         <p className="text-slate-500 dark:text-slate-400 text-sm mb-8">
           {t.common.error_text}

@@ -1,9 +1,10 @@
 'use client';
 
+import ContactCTA from '@/shared/components/ui/ContactCTA';
+import BrushedTitle from '@/shared/components/ui/BrushedTitle';
 import React from 'react';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'motion/react';
-import CarouselControls from '@/shared/components/ui/CarouselControls';
 import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import {
   Wifi, Network, Shield, Camera, Satellite, Server, CheckCircle,
@@ -79,11 +80,11 @@ export default function ServicesPage() {
 
       {/* ── Hero slideshow ── */}
       <div className="relative h-[56vh] min-h-[420px] overflow-hidden" {...heroCarousel.interactionProps}>
-        <CarouselControls carousel={heroCarousel} className="absolute right-4 top-4 z-10 sm:right-6" />
+
         <AnimatePresence mode="sync">
           <motion.div key={slide}
             initial={reduceMotion ? false : { opacity: 0, scale: 1.04 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}
-            transition={{ duration: reduceMotion ? 0 : 1.1 }} className="absolute inset-0">
+            transition={{ duration: reduceMotion ? 0 : 1.15, ease: "easeInOut" }} className="absolute inset-0">
             <Image src={SLIDES[slide].src} alt={SLIDES[slide].tag} fill className="object-cover" sizes="100vw" priority />
           </motion.div>
         </AnimatePresence>
@@ -93,12 +94,12 @@ export default function ServicesPage() {
           <AnimatePresence mode="wait">
             <motion.div key={slide}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
-              transition={{ duration: reduceMotion ? 0 : 0.45 }} className="flex flex-col items-center">
+              transition={{ duration: reduceMotion ? 0 : 0.55, ease: "easeInOut" }} className="flex flex-col items-center">
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[slide].tag}
               </span>
-              <h1 className="text-4xl md:text-6xl font-black text-white mb-4 leading-tight max-w-3xl">
-                {SLIDES[slide].title}
+              <h1 className="title-brush-on-black text-4xl md:text-6xl font-black text-white mb-4 leading-tight max-w-3xl">
+                <BrushedTitle title={SLIDES[slide].title} />
               </h1>
               <p className="text-white/80 text-lg max-w-xl">{SLIDES[slide].sub}</p>
             </motion.div>
@@ -150,13 +151,9 @@ export default function ServicesPage() {
           </div>
         )}
 
-        <div className="mt-20 text-center bg-slate-50 dark:bg-slate-800/50 rounded-3xl p-12">
-          <h2 className="text-2xl font-bold text-slate-900 dark:text-white mb-4">{t.services_page.cta_title}</h2>
-          <p className="text-slate-600 dark:text-slate-400 mb-8 max-w-xl mx-auto">{t.services_page.cta_text}</p>
-          <button onClick={openContact} className="inline-flex items-center gap-2 bg-[#C1272D] text-white px-8 py-4 rounded-2xl font-black uppercase tracking-widest text-xs shadow-lg hover:bg-red-700 transition-all">
-            {t.services_page.cta_btn}
-          </button>
-        </div>
+        <ContactCTA className="mt-20"
+          title={t.services_page.cta_title} description={t.services_page.cta_text}
+          label={t.services_page.cta_btn} />
       </div>
     </div>
   );
