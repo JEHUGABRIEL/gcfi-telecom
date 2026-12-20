@@ -10,39 +10,40 @@ import { motion, AnimatePresence } from 'motion/react';
 import { useAutoCarousel } from '@/shared/hooks/useAutoCarousel';
 import Fuse from 'fuse.js';
 import {
-  ShoppingCart, Search, Filter, Star, ShoppingBag, X,
-  Plus, Minus, Trash2, ArrowUpDown, TrendingUp, MessageSquare,
-  AlertCircle, ChevronRight, ArrowRight, Server, Zap, Wifi
+  ShoppingCart, Search, ShoppingBag, X,
+  Plus, Minus, Trash2, TrendingUp, MessageSquare,
+  AlertCircle, ChevronRight, ArrowRight
 } from 'lucide-react';
 import { Product, CartItem } from '@/shared/types';
 import { cn } from '@/shared/lib/utils';
 import { useAuth } from '@/shared/context/AuthContext';
-import { useLang } from '@/shared/context/LanguageContext';
+import { useLang, type Translations } from '@/shared/context/LanguageContext';
 import CatalogStatus from '@/shared/components/ui/CatalogStatus';
 import { useNotifications } from '@/shared/context/NotificationContext';
 import { supabase } from '@/shared/lib/supabase';
 import { logError } from '@/shared/lib/supabase-helpers';
-import { useProducts, useSaveCart } from '@/shared/lib/queries';
+import { useProducts } from '@/shared/lib/queries';
 import { trackAddToCart, trackRemoveFromCart, trackBeginCheckout } from '@/shared/lib/ga-events';
 
 const needsUnoptimized = (src: string | undefined | null) =>
   typeof src === 'string' && !src.includes('cloudinary') && !src.includes('unsplash');
 
-function getSortOptions(t: any) {
-  const opts = t.boutique.sort_options as unknown as string[];
-  return [
-    { label: opts[0], value: 'popularity' },
-    { label: opts[1], value: 'price-asc' },
-    { label: opts[2], value: 'price-desc' },
-    { label: opts[3], value: 'rating' },
-  ];
+const PAGE_SIZE = 12;
+const EMPTY_PRODUCTS: Product[] = [];
+const sortValues = ['popularity', 'price-asc', 'price-desc', 'rating'];
+const filterInputClass = 'min-h-11 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-900 focus-visible:outline-2 focus-visible:outline-[#C1272D] dark:border-slate-700 dark:bg-slate-950 dark:text-white';
+
+const isPromotion = (product: Product) => product.is_promo || (product.discount ?? 0) > 0;
+
+function getSortOptions(t: Translations) {
+  return sortValues.map((value, index) => ({ label: t.boutique.sort_options[index], value }));
 }
 
 export default function StoreModule() {
   const { user, profile, requireAuth } = useAuth();
   const { t, lang } = useLang();
   const { addNotification } = useNotifications();
-  const { data: allProducts = [], isPending, isLoadingError, refetch } = useProducts(lang);
+  const { data: allProducts = EMPTY_PRODUCTS, isPending, isLoadingError, refetch } = useProducts(lang);
 
   // Déduplication : si la DB a des doublons malgré le filtre langue, on garde le 1er
   const dedupedProducts = React.useMemo(() => {
@@ -55,12 +56,7 @@ export default function StoreModule() {
     });
   }, [allProducts]);
 
-  const categories = React.useMemo(() =>
-    ['Tous', ...Array.from(new Set(dedupedProducts.map(p => p.category).filter(Boolean)))],
-    [dedupedProducts]
-  );
-
-  const [visibleCount, setVisibleCount] = React.useState(8);
+  const [visibleCount, setVisibleCount] = React.useState(PAGE_SIZE);
 
   const SLIDES = React.useMemo(() =>
     (t.store_slides as unknown as any[]).map((s: any, i: number) => ({
@@ -80,7 +76,7 @@ export default function StoreModule() {
   const { index: heroSlide, reduceMotion } = heroCarousel;
   const [showPromoBanner, setShowPromoBanner] = React.useState(true);
   const promoProducts = React.useMemo(
-    () => dedupedProducts.filter(p => p.is_promo || (p.discount ?? 0) > 0).slice(0, 4),
+    () => dedupedProducts.filter(isPromotion).slice(0, 4),
     [dedupedProducts]
   );
   const [wishlist, setWishlist] = React.useState<string[]>([]);
@@ -103,16 +99,9 @@ export default function StoreModule() {
     minMatchCharLength: 2,
   }), [dedupedProducts]);
 
-  const suggestions = React.useMemo(() => {
-    if (!searchQuery.trim() || searchQuery.length < 2) return [];
-    return fuse.search(searchQuery).map(r => r.item).slice(0, 5);
-  }, [searchQuery, fuse]);
-
-  const [minPrice, setMinPrice] = React.useState(0);
-  const [maxPrice, setMaxPrice] = React.useState(500000);
-  const [selectedCategory, setSelectedCategory] = React.useState('Tous');
+  const [maxPrice, setMaxPrice] = React.useState('');
+  const [promoOnly, setPromoOnly] = React.useState(false);
   const [sortBy, setSortBy] = React.useState('popularity');
-  const [isFilterOpen, setIsFilterOpen] = React.useState(false);
   const [itemToDelete, setItemToDelete] = React.useState<string | null>(null);
   const [cart, setCart] = React.useState<CartItem[]>([]);
 
@@ -147,7 +136,6 @@ export default function StoreModule() {
   const [isCartOpen, setIsCartOpen] = React.useState(false);
   const [toast, setToast] = React.useState<{ name: string; type: 'add' | 'remove' } | null>(null);
   const [cartBump, setCartBump] = React.useState(false);
-  const loaderRef = React.useRef<HTMLDivElement>(null);
   const toastTimer = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   const bumpTimer  = React.useRef<ReturnType<typeof setTimeout> | null>(null);
   React.useEffect(() => () => {
@@ -155,30 +143,40 @@ export default function StoreModule() {
     if (bumpTimer.current)  clearTimeout(bumpTimer.current);
   }, []);
 
-  const filteredProducts = React.useMemo(() => {
-    let result = dedupedProducts;
-    if (searchQuery.trim()) result = fuse.search(searchQuery).map(r => r.item);
-    result = result.filter(p =>
-      getProductPrice(p) >= minPrice && getProductPrice(p) <= maxPrice &&
-      (selectedCategory === 'Tous' || p.category === selectedCategory)
-    );
-    return [...result].sort((a, b) => {
+  const matchingProducts = React.useMemo(() => {
+    const query = searchQuery.trim();
+    let matches = dedupedProducts;
+    if (query.length >= 2) matches = fuse.search(query).map(result => result.item);
+    else if (query) matches = dedupedProducts.filter(product => product.name.toLowerCase().includes(query.toLowerCase()));
+
+    const ceiling = maxPrice === '' ? Infinity : Math.max(0, Number(maxPrice));
+    return matches.filter(product => getProductPrice(product) <= ceiling && (!promoOnly || isPromotion(product)));
+  }, [dedupedProducts, searchQuery, maxPrice, promoOnly, fuse]);
+
+  const filteredProducts = React.useMemo(() =>
+    [...matchingProducts].sort((a, b) => {
       if (sortBy === 'price-asc') return getProductPrice(a) - getProductPrice(b);
       if (sortBy === 'price-desc') return getProductPrice(b) - getProductPrice(a);
       if (sortBy === 'rating') return (b.rating || 0) - (a.rating || 0);
       return (b.popularity || 0) - (a.popularity || 0);
-    });
-  }, [dedupedProducts, searchQuery, minPrice, maxPrice, selectedCategory, sortBy, fuse]);
+    }), [matchingProducts, sortBy]);
 
+  const suggestions = searchQuery.trim().length >= 2 ? matchingProducts.slice(0, 5) : [];
   const hasMore = visibleCount < filteredProducts.length;
+  const hasFilters = Boolean(searchQuery.trim() || maxPrice !== '' || promoOnly || sortBy !== 'popularity');
 
-  React.useEffect(() => {
-    const observer = new IntersectionObserver(entries => {
-      if (entries[0].isIntersecting && hasMore) setVisibleCount(prev => Math.min(prev + 4, filteredProducts.length));
-    }, { threshold: 0.1 });
-    if (loaderRef.current) observer.observe(loaderRef.current);
-    return () => observer.disconnect();
-  }, [hasMore, filteredProducts.length]);
+  function updateSearch(value: string, suggest: boolean) {
+    setSearchQuery(value);
+    setShowSuggestions(suggest);
+    setVisibleCount(PAGE_SIZE);
+  }
+
+  function resetFilters() {
+    updateSearch('', false);
+    setMaxPrice('');
+    setPromoOnly(false);
+    setSortBy('popularity');
+  }
 
   const addToCart = (product: Product) => {
     setCart(prev => {
@@ -286,7 +284,7 @@ export default function StoreModule() {
     <div className="min-h-screen bg-white dark:bg-slate-900">
 
       {/* ── Hero slideshow ── */}
-      <div className="relative h-[50vh] min-h-[360px] overflow-hidden" {...heroCarousel.interactionProps}>
+      <div className="relative grid min-h-[max(360px,50svh)] overflow-hidden bg-slate-950" {...heroCarousel.interactionProps}>
 
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
@@ -298,7 +296,7 @@ export default function StoreModule() {
           </motion.div>
         </AnimatePresence>
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/70 via-slate-900/50 to-slate-900/80" />
-        <div className="relative h-full flex flex-col items-center justify-center text-center px-4 pt-16">
+        <div className="relative flex flex-col items-center justify-center px-4 py-10 text-center">
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
@@ -306,7 +304,7 @@ export default function StoreModule() {
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[heroSlide].tag}
               </span>
-              <h1 className="title-brush-on-black text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
+              <h1 className="text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
                 <BrushedTitle title={SLIDES[heroSlide].title} />
               </h1>
               <p className="text-white/80 max-w-xl">{SLIDES[heroSlide].sub}</p>
@@ -374,10 +372,6 @@ export default function StoreModule() {
             <p className="text-slate-500 dark:text-slate-400">{t.boutique.subtitle}</p>
           </div>
           <div className="flex items-center gap-3">
-            <button onClick={() => setIsFilterOpen(!isFilterOpen)}
-              className="flex items-center gap-2 px-4 py-2.5 bg-slate-100 dark:bg-slate-800 rounded-2xl text-sm font-bold text-slate-700 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-700 transition-colors">
-              <Filter className="w-4 h-4" /> {t.boutique.filter_btn}
-            </button>
             <motion.button onClick={() => setIsCartOpen(true)}
               animate={cartBump ? { scale: [1, 1.2, 1] } : {}}
               className="relative flex items-center gap-2 px-4 py-2.5 bg-[var(--accent)] rounded-2xl text-sm font-bold text-white shadow-lg shadow-[var(--accent)]/20 hover:bg-[var(--accent-hover)] transition-colors">
@@ -392,121 +386,96 @@ export default function StoreModule() {
           </div>
         </div>
 
-        {/* Search */}
-        <div className="relative mb-6">
-          <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-          <input type="text" placeholder={t.boutique.placeholder}
-            value={searchQuery} onChange={e => { setSearchQuery(e.target.value); setShowSuggestions(true); }}
-            onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-            className="w-full pl-10 pr-4 py-3 bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-2xl text-sm text-slate-900 dark:text-white outline-none focus:ring-2 focus:ring-[var(--accent)] transition-all" />
-          {showSuggestions && suggestions.length > 0 && (
-            <div className="absolute top-full mt-2 left-0 right-0 bg-white dark:bg-slate-800 rounded-2xl shadow-2xl border border-slate-100 dark:border-slate-700 z-20 overflow-hidden">
-              {suggestions.map(s => (
-                <button key={s.id} onMouseDown={() => { setSearchQuery(s.name); setShowSuggestions(false); }}
-                  className="w-full px-4 py-3 text-left text-sm flex items-center gap-3 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-                  <Image src={s.image} alt={s.name} width={40} height={40} className="rounded-xl object-cover"
-                    unoptimized={needsUnoptimized(s.image)} />
-                  <div>
-                    <p className="font-bold text-slate-900 dark:text-white">{s.name}</p>
-                    <p className="text-xs text-[var(--accent)] font-bold">{getProductPrice(s).toLocaleString()} FCFA</p>
-                  </div>
-                </button>
-              ))}
+        <div className="mb-8 rounded-2xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900 sm:p-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
+            <div className="relative sm:col-span-2 lg:col-span-1"
+              onBlur={event => { if (!event.currentTarget.contains(event.relatedTarget)) setShowSuggestions(false); }}
+              onKeyDown={event => { if (event.key === 'Escape') setShowSuggestions(false); }}>
+              <label htmlFor="store-search" className="mb-1.5 block text-sm font-semibold">{t.boutique.search_label}</label>
+              <div className="relative">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400" />
+                <input id="store-search" type="search" placeholder={t.boutique.placeholder} value={searchQuery}
+                  onFocus={() => setShowSuggestions(true)} onChange={event => updateSearch(event.target.value, true)}
+                  className={cn(filterInputClass, 'pl-9')} />
+              </div>
+              {showSuggestions && suggestions.length > 0 && (
+                <ul className="absolute inset-x-0 top-full z-20 mt-1 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg dark:border-slate-700 dark:bg-slate-800">
+                  {suggestions.map(product => (
+                    <li key={product.id}>
+                      <button type="button" onClick={() => updateSearch(product.name, false)}
+                        className="flex w-full items-center justify-between gap-3 px-4 py-2.5 text-left text-sm hover:bg-slate-100 focus-visible:bg-slate-100 dark:hover:bg-slate-700 dark:focus-visible:bg-slate-700">
+                        <span className="min-w-0 font-semibold wrap-anywhere">{product.name}</span>
+                        <span className="shrink-0 text-xs font-bold text-[#a32328] dark:text-red-300">{getProductPrice(product).toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} FCFA</span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
             </div>
-          )}
+            <div>
+              <label htmlFor="store-sort" className="mb-1.5 block text-sm font-semibold">{t.boutique.sort}</label>
+              <select id="store-sort" value={sortBy}
+                onChange={event => { setSortBy(event.target.value); setVisibleCount(PAGE_SIZE); }}
+                className={filterInputClass}>
+                {getSortOptions(t).map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+              </select>
+            </div>
+            <div>
+              <label htmlFor="store-price" className="mb-1.5 block text-sm font-semibold">{t.boutique.filter_price}</label>
+              <input id="store-price" type="number" min="0" inputMode="numeric" placeholder={t.boutique.any_price}
+                value={maxPrice} onChange={event => { setMaxPrice(event.target.value); setVisibleCount(PAGE_SIZE); }}
+                className={filterInputClass} />
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 pt-4 dark:border-slate-800">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+              <button type="button" aria-pressed={promoOnly}
+                onClick={() => { setPromoOnly(!promoOnly); setVisibleCount(PAGE_SIZE); }}
+                className="rounded-full border border-slate-300 px-4 py-2 text-sm font-semibold hover:border-[#C1272D] aria-pressed:border-[#C1272D] aria-pressed:bg-[#C1272D] aria-pressed:text-white dark:border-slate-700">
+                {t.boutique.promos_only}
+              </button>
+              {hasFilters && (
+                <button type="button" onClick={resetFilters} className="px-2 py-2 text-sm font-semibold text-[#a32328] hover:underline dark:text-red-300">
+                  {t.boutique.reset_filters}
+                </button>
+              )}
+            </div>
+            {!isPending && !isLoadingError && (
+              <p role="status" className="text-sm text-slate-600 dark:text-slate-400">
+                {filteredProducts.length.toLocaleString(lang === 'fr' ? 'fr-FR' : 'en-US')} {filteredProducts.length === 1 ? t.boutique.result_single : t.boutique.result_plural}
+              </p>
+            )}
+          </div>
         </div>
 
-        {/* Filters */}
-        <AnimatePresence>
-          {isFilterOpen && (
-            <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}
-              className="overflow-hidden mb-8">
-              <div className="p-6 bg-slate-50 dark:bg-slate-800 rounded-3xl grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-slate-400 mb-3">{t.boutique.filter_category}</label>
-                  <div className="flex flex-wrap gap-2">
-                    {categories.map(cat => (
-                      <button key={cat} onClick={() => setSelectedCategory(cat)}
-                        className={cn("px-3 py-1.5 rounded-full text-xs font-bold transition-all",
-                          selectedCategory === cat ? "bg-[var(--accent)] text-white" : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100")}>
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-slate-400 mb-3">{t.boutique.filter_price} {maxPrice.toLocaleString()} FCFA</label>
-                  <input type="range" min="0" max="500000" step="5000" value={maxPrice} onChange={e => setMaxPrice(Number(e.target.value))} className="w-full accent-[var(--accent)]" />
-                </div>
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-widest text-slate-400 mb-3">{t.boutique.sort}</label>
-                  <div className="flex flex-wrap gap-2">
-                    {getSortOptions(t).map(opt => (
-                      <button key={opt.value} onClick={() => setSortBy(opt.value)}
-                        className={cn("px-3 py-1.5 rounded-full text-xs font-bold flex items-center gap-1 transition-all",
-                          sortBy === opt.value ? "bg-[var(--accent)] text-white" : "bg-white dark:bg-slate-700 text-slate-600 dark:text-slate-300")}>
-                        <ArrowUpDown className="w-3 h-3" /> {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
-
-        {/* Products — grouped by category when "Tous" selected, flat grid otherwise */}
         {isPending ? (
           <CatalogStatus state="loading" />
         ) : isLoadingError ? (
           <CatalogStatus state="error" onRetry={() => { void refetch(); }} />
         ) : filteredProducts.length === 0 ? (
-          <div className="text-center py-20">
-            <ShoppingBag className="w-16 h-16 text-slate-200 dark:text-slate-700 mx-auto mb-4" />
-            <p className="text-slate-500 dark:text-slate-400 font-bold">{t.boutique.empty}</p>
+          <div className="py-16 text-center">
+            <ShoppingBag aria-hidden="true" className="mx-auto mb-4 size-12 text-slate-300 dark:text-slate-700" />
+            <p className="font-semibold text-slate-600 dark:text-slate-300">{t.boutique.empty}</p>
+            {hasFilters && <button type="button" onClick={resetFilters} className="mt-3 text-sm font-semibold text-[#a32328] hover:underline dark:text-red-300">{t.boutique.reset_filters}</button>}
           </div>
-        ) : selectedCategory !== 'Tous' ? (
-          /* ── Catégorie unique : grille classique ── */
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {filteredProducts.slice(0, visibleCount).map((product) => (
+        ) : (
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+            {filteredProducts.slice(0, visibleCount).map(product => (
               <ProductCard key={product.id} product={product}
                 cart={{ saved: wishlist.includes(product.id), onToggleWishlist: () => toggleWishlist(product.id), onOrder: () => orderProduct(product) }} />
             ))}
           </div>
-        ) : (
-          /* ── Toutes catégories : regroupées ── */
-          <div className="space-y-14">
-            {Array.from(
-              filteredProducts.reduce((map, p) => {
-                const cat = p.category || 'Autres';
-                if (!map.has(cat)) map.set(cat, []);
-                map.get(cat)!.push(p);
-                return map;
-              }, new Map<string, typeof filteredProducts>())
-            ).map(([cat, items]) => (
-              <div key={cat}>
-                {/* Category header */}
-                <div className="flex items-center gap-4 mb-6">
-                  <div className="h-px flex-1 bg-slate-100 dark:bg-slate-800" />
-                  <span className="px-4 py-1.5 bg-slate-100 dark:bg-slate-800 rounded-full text-xs font-black uppercase tracking-widest text-slate-500 dark:text-slate-400 shrink-0">
-                    {cat}
-                  </span>
-                  <div className="h-px flex-1 bg-slate-100 dark:bg-slate-800" />
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-                  {items.map((product) => (
-                    <ProductCard key={product.id} product={product}
-                      cart={{ saved: wishlist.includes(product.id), onToggleWishlist: () => toggleWishlist(product.id), onOrder: () => orderProduct(product) }} />
-                  ))}
-                </div>
-              </div>
-            ))}
-          </div>
         )}
 
-        {hasMore && <div ref={loaderRef} className="flex justify-center mt-10">
-          <div className="w-8 h-8 border-4 border-slate-100 dark:border-slate-800 border-t-[var(--accent)] rounded-full animate-spin" />
-        </div>}
+        {hasMore && (
+          <div className="mt-8 text-center">
+            <button type="button" onClick={() => setVisibleCount(count => count + PAGE_SIZE)}
+              className="rounded-xl border border-slate-300 px-5 py-3 text-sm font-bold transition-colors hover:border-[#C1272D] hover:text-[#a32328] dark:border-slate-700 dark:hover:text-red-300">
+              {t.boutique.show_more}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Cart Modal */}

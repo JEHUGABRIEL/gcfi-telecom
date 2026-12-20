@@ -73,7 +73,7 @@ export default function AboutPage() {
             <span className="inline-block px-4 py-1.5 bg-[#C1272D]/10 text-[#C1272D] rounded-full text-xs font-black uppercase tracking-widest mb-6">
               {t.about_page.hero_tag}
             </span>
-            <h1 className="title-brush-on-black text-5xl md:text-7xl font-black text-slate-900 dark:text-white leading-tight mb-6">
+            <h1 className="text-5xl md:text-7xl font-black text-slate-900 dark:text-white leading-tight mb-6">
               <BrushedTitle title={`${t.about_page.hero_title} GCFI`} highlight="GCFI" />
             </h1>
             <p className="text-xl text-slate-600 dark:text-slate-400 max-w-3xl mx-auto leading-relaxed">

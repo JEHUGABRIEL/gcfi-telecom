@@ -118,7 +118,7 @@ export default function CourseDetail({ initialCourse }: { initialCourse?: Course
               </div>
 
               {/* Titre */}
-              <h1 className="title-brush-on-black text-3xl font-black text-slate-900 dark:text-white mb-4 leading-tight">
+              <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-4 leading-tight">
                 <BrushedTitle title={course.title} />
               </h1>
 

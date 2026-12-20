@@ -79,7 +79,7 @@ export default function ServicesPage() {
     <div className="min-h-screen bg-white dark:bg-slate-900">
 
       {/* ── Hero slideshow ── */}
-      <div className="relative h-[56vh] min-h-[420px] overflow-hidden" {...heroCarousel.interactionProps}>
+      <div className="relative grid min-h-[max(420px,56svh)] overflow-hidden bg-slate-950" {...heroCarousel.interactionProps}>
 
         <AnimatePresence mode="sync">
           <motion.div key={slide}
@@ -90,7 +90,7 @@ export default function ServicesPage() {
         </AnimatePresence>
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/70 via-slate-900/50 to-slate-900/80" />
 
-        <div className="relative h-full flex flex-col items-center justify-center text-center px-4 pt-16">
+        <div className="relative flex flex-col items-center justify-center px-4 py-10 text-center">
           <AnimatePresence mode="wait">
             <motion.div key={slide}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
@@ -98,7 +98,7 @@ export default function ServicesPage() {
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[slide].tag}
               </span>
-              <h1 className="title-brush-on-black text-4xl md:text-6xl font-black text-white mb-4 leading-tight max-w-3xl">
+              <h1 className="text-4xl md:text-6xl font-black text-white mb-4 leading-tight max-w-3xl">
                 <BrushedTitle title={SLIDES[slide].title} />
               </h1>
               <p className="text-white/80 text-lg max-w-xl">{SLIDES[slide].sub}</p>

@@ -41,9 +41,9 @@ export default function ProductCard({ product, cart }: ProductCardProps) {
           <Package className="size-16 text-slate-400 dark:text-slate-500" />
         </div>
       )}
+      <div aria-hidden="true" className="product-card-reveal product-card-curtain pointer-events-none absolute inset-0 -z-10" />
       {cart && <Link href={href} aria-label={product.name} className="absolute inset-0 z-10 rounded-2xl focus-visible:outline-none" />}
-      <div className="product-card-info w-full space-y-2 text-white">
-        <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-t from-black via-black/90 via-[36%] to-transparent to-[82%]" />
+      <div className="product-card-reveal product-card-info w-full space-y-2 text-white">
         {cart && (
           <button type="button" onClick={cart.onToggleWishlist} aria-pressed={cart.saved}
             aria-label={`${t.profile_page.my_wishlist} : ${product.name}`}

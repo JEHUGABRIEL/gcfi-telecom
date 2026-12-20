@@ -111,7 +111,7 @@ export default function TrainingModule() {
     <div className="min-h-screen bg-white dark:bg-slate-900">
 
       {/* ── Hero slideshow ── */}
-      <div className="relative h-[52vh] min-h-[380px] overflow-hidden" {...heroCarousel.interactionProps}>
+      <div className="relative grid min-h-[max(380px,52svh)] overflow-hidden bg-slate-950" {...heroCarousel.interactionProps}>
 
         <AnimatePresence mode="sync">
           <motion.div key={heroSlide}
@@ -122,7 +122,7 @@ export default function TrainingModule() {
           </motion.div>
         </AnimatePresence>
         <div className="absolute inset-0 bg-gradient-to-b from-slate-900/70 via-slate-900/50 to-slate-900/80" />
-        <div className="relative h-full flex flex-col items-center justify-center text-center px-4 pt-16">
+        <div className="relative flex flex-col items-center justify-center px-4 py-10 text-center">
           <AnimatePresence mode="wait">
             <motion.div key={heroSlide}
               initial={reduceMotion ? false : { opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: reduceMotion ? 0 : -12 }}
@@ -130,13 +130,13 @@ export default function TrainingModule() {
               <span className="inline-block px-4 py-1.5 bg-white/15 backdrop-blur-sm border border-white/20 rounded-full text-xs font-black uppercase tracking-widest text-white mb-4">
                 {SLIDES[heroSlide].tag}
               </span>
-              <h1 className="title-brush-on-black text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
+              <h1 className="text-4xl md:text-5xl font-black text-white mb-4 leading-tight max-w-3xl">
                 <BrushedTitle title={SLIDES[heroSlide].title} />
               </h1>
               <p className="text-white/80 max-w-xl">{SLIDES[heroSlide].sub}</p>
             </motion.div>
           </AnimatePresence>
-          <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.5 }} className="mt-8 flex gap-3">
+          <motion.div initial={reduceMotion ? false : { opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: reduceMotion ? 0 : 0.5 }} className="mt-8 flex flex-wrap justify-center gap-3">
             <a href="#courses" className="flex items-center gap-2 px-6 py-3 bg-[#C1272D] text-white rounded-xl font-bold text-sm hover:bg-red-600 transition-all shadow-lg">
               {t.formation_page.hero_cta} <ArrowRight className="w-4 h-4" />
             </a>

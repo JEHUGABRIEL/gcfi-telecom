@@ -51,7 +51,7 @@ export default function BlogArticleDetail({ initialPost }: { initialPost?: BlogP
         <div className="absolute inset-0 bg-linear-to-t from-slate-950 via-slate-950/40 to-slate-950/10" />
         <div className="absolute inset-0 p-5 md:p-8 flex flex-col justify-between">
           <Link href="/blog"
-            className="self-start inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-bold hover:bg-white/20 transition-colors">
+            className="self-center inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/10 backdrop-blur-md border border-white/20 text-white text-xs font-bold hover:bg-white/20 transition-colors">
             <ArrowLeft className="w-4 h-4" /> {t.blog.title}
           </Link>
           <div className="w-full flex flex-col items-center text-center max-w-4xl mx-auto">
@@ -70,7 +70,7 @@ export default function BlogArticleDetail({ initialPost }: { initialPost?: BlogP
                 </span>
               )}
             </div>
-            <h1 className="title-brush-on-black text-3xl md:text-5xl font-black text-white leading-tight max-w-4xl"><BrushedTitle title={post.title} /></h1>
+            <h1 className="text-3xl md:text-5xl font-black text-white leading-tight max-w-4xl"><BrushedTitle title={post.title} /></h1>
             {post.author && <p className="mt-4 text-white/80 text-sm font-semibold">{post.author}</p>}
           </div>
         </div>

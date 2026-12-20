@@ -141,7 +141,7 @@ export default function ProductDetail({ initialProduct }: { initialProduct?: Pro
             className="flex flex-col justify-center"
           >
             {/* Nom */}
-            <h1 className="title-brush-on-black text-3xl font-black text-slate-900 dark:text-white mb-3 leading-tight">
+            <h1 className="text-3xl font-black text-slate-900 dark:text-white mb-3 leading-tight">
               <BrushedTitle title={product.name} />
             </h1>
 

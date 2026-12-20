@@ -16,7 +16,7 @@ import {
   Star, ChevronLeft, ChevronRight,
   ArrowRight, Network, Wifi, Globe, ShieldCheck, Zap, Radio,
   Target, Eye, Heart, Zap as ZapIcon, Users, CheckCircle,
-  GraduationCap, Phone, Play, Gift, PartyPopper
+  GraduationCap, Phone, Play
 } from 'lucide-react';
 import { useTestimonials, useAchievements, usePartners, useTrainings, useProducts } from '@/shared/lib/queries';
 import { cn } from '@/shared/lib/utils';
@@ -194,14 +194,14 @@ function useCardSlider(itemCount: number) {
 
 /* ── Images hero slideshow ───────────────────────────────────── */
 const HERO_BASE = [
-  { src: '/team/gcfi-formation-salle.png', alt: 'Salle de formation GCFI',    card: { icon: GraduationCap, label: 'Formation Professionnelle', desc: 'Certifications réseaux & cybersécurité' } },
-  { src: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&q=80&w=1600', alt: 'Infrastructure réseau datacenter', card: { icon: Network,     label: 'Réseaux LAN/WAN',    desc: 'Infrastructure réseau enterprise robuste' } },
-  { src: 'https://images.unsplash.com/photo-1551703599-6b3e8379aa8c?auto=format&fit=crop&q=80&w=1600', alt: 'Déploiement fibre optique',         card: { icon: Zap,         label: 'Fibre Optique',        desc: "Jusqu'à 10 Gbps, fiabilité maximale" } },
-  { src: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&q=80&w=1600', alt: 'Salle serveurs',                   card: { icon: ShieldCheck, label: 'Cybersécurité',       desc: 'Audit, protection et monitoring 24/7' } },
-  { src: 'https://images.unsplash.com/photo-1573164713714-d95e436ab8d6?auto=format&fit=crop&q=80&w=1600', alt: 'Technicien réseau',              card: { icon: Radio,       label: 'Liaisons Hertziennes', desc: 'P2P Ubiquiti, Mikrotik, TP-Link' } },
-  { src: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1600', alt: 'Formation professionnelle',        card: { icon: GraduationCap, label: 'Formation Pro',       desc: 'Certifications Mikrotik, VPN, ISP Core' } },
-  { src: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&q=80&w=1600', alt: 'Anniversaire GCFI - Gâteau',       card: { icon: Gift,        label: 'Anniv. 9 Ans',       desc: 'GCFI fête ses 9 années d\'excellence' } },
-  { src: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&q=80&w=1600', alt: 'Anniversaire GCFI - Fête',        card: { icon: PartyPopper, label: 'Offre Anniversaire', desc: 'Profitez de -20% sur nos services' } },
+  { src: '/team/gcfi-formation-salle.png', alt: 'Salle de formation GCFI' },
+  { src: 'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?auto=format&fit=crop&q=80&w=1600', alt: 'Infrastructure réseau datacenter' },
+  { src: 'https://images.unsplash.com/photo-1551703599-6b3e8379aa8c?auto=format&fit=crop&q=80&w=1600', alt: 'Déploiement fibre optique' },
+  { src: 'https://images.unsplash.com/photo-1544197150-b99a580bb7a8?auto=format&fit=crop&q=80&w=1600', alt: 'Salle serveurs' },
+  { src: 'https://images.unsplash.com/photo-1573164713714-d95e436ab8d6?auto=format&fit=crop&q=80&w=1600', alt: 'Technicien réseau' },
+  { src: 'https://images.unsplash.com/photo-1521791136064-7986c2920216?auto=format&fit=crop&q=80&w=1600', alt: 'Formation professionnelle' },
+  { src: 'https://images.unsplash.com/photo-1464349095431-e9a21285b5f3?auto=format&fit=crop&q=80&w=1600', alt: 'Anniversaire GCFI - Gâteau' },
+  { src: 'https://images.unsplash.com/photo-1530103862676-de8c9debad1d?auto=format&fit=crop&q=80&w=1600', alt: 'Anniversaire GCFI - Fête' },
 ];
 
 const TRAINING_PROMO_IMAGES = [
@@ -310,11 +310,6 @@ export default function HomeView() {
       title: t.home_hero.slides[i].title,
       highlight: t.home_hero.slides[i].highlight,
       sub: t.home_hero.slides[i].sub,
-      card: {
-        ...base.card,
-        label: (t.home_hero.card_labels as unknown as string[])[i],
-        desc: (t.home_hero.card_descs as unknown as string[])[i],
-      },
     })),
     [t]
   );
@@ -341,9 +336,7 @@ export default function HomeView() {
     <div className="bg-white dark:bg-slate-900 overflow-x-hidden">
 
       {/* ══ 1. HERO ══════════════════════════════════════════════ */}
-      <section className="relative min-h-[74vh] flex items-center pt-17 overflow-hidden" {...heroCarousel.interactionProps}>
-
-
+      <section className="relative isolate flex min-h-[74svh] items-center justify-center overflow-hidden bg-slate-950" {...heroCarousel.interactionProps}>
         {/* ── Slideshow background ── */}
         <div className="absolute inset-0">
           <AnimatePresence mode="sync">
@@ -366,75 +359,43 @@ export default function HomeView() {
               />
             </motion.div>
           </AnimatePresence>
-          {/* Overlay sombre gradient pour lisibilité du texte */}
-          <div className="absolute inset-0 bg-linear-to-r from-slate-900/85 via-slate-900/60 to-slate-900/20" />
+          {/* Voile sombre pour la lisibilité du texte */}
+          <div className="absolute inset-0 bg-slate-950/60" />
           <div className="absolute inset-0 bg-linear-to-t from-slate-900/50 via-transparent to-transparent" />
         </div>
 
         {/* 🎉 Confettis sur les slides d'anniversaire */}
         <BirthdayConfetti heroSlide={heroSlide} />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 relative w-full z-10">
-          <div className="grid lg:grid-cols-2 gap-12 items-center">
+        <div className="relative z-10 mx-auto w-full max-w-4xl px-4 py-14 text-center sm:px-6 lg:px-8">
+          <AnimatePresence mode="wait">
+            <motion.div key={heroSlide}
+              initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
+              transition={contentTransition}>
 
-            {/* Left */}
-            <div>
-              <AnimatePresence mode="wait">
-                <motion.div key={heroSlide}
-                  initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}
-                  transition={contentTransition}>
+              <h1 className="text-4xl md:text-5xl xl:text-6xl font-black text-white leading-[1.08] tracking-tight mb-5">
+                <BrushedTitle title={HERO_IMAGES[heroSlide].title} highlight={HERO_IMAGES[heroSlide].highlight} />
+              </h1>
 
-                  <h1 className="title-brush-on-black text-4xl md:text-5xl xl:text-6xl font-black text-white leading-[1.08] tracking-tight mb-5">
-                    <BrushedTitle title={HERO_IMAGES[heroSlide].title} highlight={HERO_IMAGES[heroSlide].highlight} />
-                  </h1>
+              <p className="text-base md:text-lg text-white/80 leading-relaxed mx-auto mb-8 max-w-xl">
+                {HERO_IMAGES[heroSlide].sub}
+              </p>
+            </motion.div>
+          </AnimatePresence>
 
-                  <p className="text-base md:text-lg text-white/80 leading-relaxed mb-8 max-w-lg">
-                    {HERO_IMAGES[heroSlide].sub}
-                  </p>
-                </motion.div>
-              </AnimatePresence>
-
-              <motion.div
-                initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={contentTransition}
-                className="flex flex-wrap gap-4"
-              >
-                <button onClick={() => router.push('/services')}
-                  className="flex items-center gap-2.5 px-7 py-3.5 bg-[#C1272D] text-white rounded-2xl font-bold text-sm hover:bg-red-600 transition-[background-color,border-color,box-shadow] duration-200 shadow-lg shadow-red-500/30 hover:shadow-xl">
-                  {t.hero.cta_services} <ArrowRight className="w-4 h-4" />
-                </button>
-                <button onClick={() => router.push('/formation')}
-                  className="flex items-center gap-2.5 px-7 py-3.5 bg-white/15 backdrop-blur-sm text-white border border-white/30 rounded-2xl font-bold text-sm hover:bg-white/25 transition-colors duration-200">
-                  <GraduationCap className="w-4 h-4" /> {t.hero.cta_formations}
-                </button>
-              </motion.div>
-            </div>
-
-            {/* Right — single card that changes with each slide */}
-            <div className="hidden lg:flex items-center justify-center">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={heroSlide}
-                  initial={reduceMotion ? false : { opacity: 0, y: 4 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0 }}
-                  transition={contentTransition}
-                  onClick={() => router.push('/services')}
-                  className="bg-white/10 backdrop-blur-md border border-white/20 rounded-3xl p-8 cursor-pointer w-full max-w-sm hover:bg-white/15 transition-colors duration-200 group"
-                >
-                  <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mb-5 group-hover:bg-[#C1272D] transition-colors">
-                    {React.createElement(HERO_IMAGES[heroSlide].card.icon, {
-                      className: 'w-7 h-7 text-white'
-                    })}
-                  </div>
-                  <p className="text-white font-black text-2xl mb-3">{HERO_IMAGES[heroSlide].card.label}</p>
-                  <p className="text-white/70 text-sm leading-relaxed mb-5">{HERO_IMAGES[heroSlide].card.desc}</p>
-                  <span className="flex items-center gap-2 text-xs font-black text-white/60 uppercase tracking-widest group-hover:text-white transition-colors">
-                    {t.hero.card_more} <ArrowRight className="w-3.5 h-3.5" />
-                  </span>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }} transition={contentTransition}
+            className="flex flex-wrap justify-center gap-4"
+          >
+            <button onClick={() => router.push('/services')}
+              className="flex items-center gap-2.5 px-7 py-3.5 bg-[#C1272D] text-white rounded-2xl font-bold text-sm hover:bg-red-600 transition-[background-color,border-color,box-shadow] duration-200 shadow-lg shadow-red-500/30 hover:shadow-xl">
+              {t.hero.cta_services} <ArrowRight className="w-4 h-4" />
+            </button>
+            <button onClick={() => router.push('/formation')}
+              className="flex items-center gap-2.5 px-7 py-3.5 bg-white/15 backdrop-blur-sm text-white border border-white/30 rounded-2xl font-bold text-sm hover:bg-white/25 transition-colors duration-200">
+              <GraduationCap className="w-4 h-4" /> {t.hero.cta_formations}
+            </button>
+          </motion.div>
         </div>
       </section>
 
@@ -465,15 +426,15 @@ export default function HomeView() {
               </motion.div>
             </AnimatePresence>
 
-            <div className="absolute inset-x-0 bottom-0 z-10 p-6 md:p-10">
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center p-6 text-center md:p-10">
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={trainingPromoIndex}
                   initial={reduceMotion ? false : { opacity: 0 }}
                   animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={contentTransition}>
-                  <h2 className="title-brush-on-black max-w-2xl text-2xl md:text-4xl font-black leading-tight text-white drop-shadow-lg">
+                  <h2 className="max-w-2xl text-2xl md:text-4xl font-black leading-tight text-white drop-shadow-lg">
                     <BrushedTitle {...trainingPromoCopy} />
                   </h2>
-                  <p className="mt-3 max-w-xl text-sm md:text-base leading-relaxed text-white/80">
+                  <p className="mx-auto mt-3 max-w-xl text-sm md:text-base leading-relaxed text-white/80">
                     {trainingPromoCopy.text}
                   </p>
                 </motion.div>
@@ -556,7 +517,7 @@ export default function HomeView() {
                   </AnimatePresence>
 
                   {/* Texte overlay — badge + titre qui changent avec chaque image */}
-                  <div className="absolute bottom-0 left-0 right-0 z-10 p-8">
+                  <div className="absolute inset-x-0 bottom-0 z-10 p-8 text-center">
                     <AnimatePresence mode="wait">
                       <motion.div
                         key={`text-${carouselIndex}`}
@@ -565,7 +526,7 @@ export default function HomeView() {
                         exit={{ opacity: 0 }}
                         transition={contentTransition}
                       >
-                        <h3 className="title-brush-on-black text-2xl md:text-3xl font-black text-white leading-tight max-w-lg drop-shadow-lg">
+                        <h3 className="text-2xl md:text-3xl font-black text-white leading-tight mx-auto max-w-lg drop-shadow-lg">
                           <BrushedTitle
                             title={t.home_page.birthday_section.carousel_titles[carouselIndex]}
                             highlight={t.home_page.birthday_section.carousel_highlights[carouselIndex]}

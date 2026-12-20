@@ -21,15 +21,19 @@
   --title-brush-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 7 400 85' preserveAspectRatio='none'%3E%3Cpath fill='%23000000' d='M0 76 9 61 4 54 16 48 11 40 22 35 17 29 35 22 75 19 113 12 157 15 194 6 241 10 270 3 309 9 342 5 368 12 399 8 392 20 399 28 389 39 397 44 382 52 391 62 370 69 346 74 310 72 266 81 217 79 178 86 133 81 95 91 49 86 20 94 26 84 5 88 11 80Z'/%3E%3C/svg%3E");
 }
 
-.product-card-info {
+.product-card-reveal {
   opacity: 0;
+}
+
+.product-card-curtain {
+  background: linear-gradient(180deg, rgb(0 0 0 / 36%), rgb(0 0 0 / 52%) 50%, rgb(0 0 0 / 94%) 100%);
 }
 
 .product-card-control {
   pointer-events: none;
 }
 
-.product-card:has(:focus-visible) .product-card-info {
+.product-card:has(:focus-visible) .product-card-reveal {
   opacity: 1;
 }
 
@@ -51,13 +55,13 @@
     transition: scale 620ms var(--content-ease), box-shadow 450ms var(--content-ease);
   }
 
-  .product-card-info {
+  .product-card-reveal {
     transition: opacity 480ms var(--content-ease);
   }
 }
 
 @media (max-width: 767px), (hover: none), (pointer: coarse) {
-  .product-card[data-in-view="true"] .product-card-info {
+  .product-card[data-in-view="true"] .product-card-reveal {
     opacity: 1;
   }
 
@@ -75,7 +79,7 @@
 }
 
 @media (min-width: 768px) and (hover: hover) and (pointer: fine) {
-  .product-card:hover .product-card-info {
+  .product-card:hover .product-card-reveal {
     opacity: 1;
   }
 

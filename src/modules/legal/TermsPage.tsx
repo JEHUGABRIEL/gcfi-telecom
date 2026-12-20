@@ -63,16 +63,16 @@ export default function TermsPage() {
     <div className="min-h-screen bg-slate-50 dark:bg-slate-900 transition-colors">
 
       {/* Hero */}
-      <div className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 pt-28 pb-16">
+      <div className="bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800 py-16 text-center">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-            <div className="flex items-center gap-3 mb-6">
+            <div className="mb-6 flex flex-col items-center gap-3">
               <div className="w-14 h-14 bg-[var(--accent-light)] rounded-2xl flex items-center justify-center">
                 <Scale className="w-7 h-7 text-[var(--accent)]" />
               </div>
               <div>
                 <p className="text-[10px] font-black uppercase tracking-widest text-[var(--accent)]">{t.terms_page.hero_badge}</p>
-                <h1 className="title-brush-on-black text-3xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.terms_page.hero_title} /></h1>
+                <h1 className="text-3xl font-black text-slate-900 dark:text-white"><BrushedTitle title={t.terms_page.hero_title} /></h1>
               </div>
             </div>
             <p className="text-slate-500 dark:text-slate-400 text-sm">
